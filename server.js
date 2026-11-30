@@ -1417,8 +1417,10 @@ function supplierRecordToProduct(row, markupPercent) {
     const rrp = parseFeedNumber(get('rec','rrp','recommendedretailprice','compareatprice','oldprice'));
     const currency = String(get('currency','currencycode')).trim().toUpperCase();
     if (currency && !['ZAR','R','RAND','RANDS'].includes(currency)) return { error: `Unsupported supplier currency ${currency}; only ZAR is accepted.` };
-    if (!name || !sku || rawPrice === null || rawPrice < 0) return { error: 'A product is missing its name, SKU or valid supplier price.' };
-    const sellingPrice = Math.round(rawPrice * (1 + markupPercent / 100) * 100) / 100;
+    if (!name || !sku) return { error: 'A product is missing its name or SKU.' };
+    if (rrp === null || rrp <= 0) return { error: 'A product is missing a valid Syntech RRP. It was skipped so the updater never calculates from the supplier/original price.' };
+    // IT Elements selling price is based on Syntech RRP, not supplier/original cost.
+    const sellingPrice = Math.round(rrp * (1 + markupPercent / 100) * 100) / 100;
     const cpt = parseFeedNumber(get('cptstock','cpt','capetownstock','capetown'));
     const jhb = parseFeedNumber(get('jhbstock','jhb','johannesburgstock','johannesburg'));
     const dbn = parseFeedNumber(get('dbnstock','dbn','db','durbanstock','durban'));
@@ -1546,17 +1548,17 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             const matches = bySku.get(key) || [];
             if (matches.length > 1) { skipped++; changes.push({ sku: item.sku, name: item.name, action: 'skip', reason: 'Duplicate SKU already exists in IT Elements catalogue.' }); continue; }
             if (!matches.length) {
-                if (allowAddNew) { added++; changes.push({ sku: item.sku, name: item.name, action: 'add', newPrice: item.price, stock: item.stock }); }
+                if (allowAddNew) { added++; changes.push({ sku: item.sku, name: item.name, action: 'add', supplierRrp: item.compareAtPrice, newPrice: item.price, stock: item.stock }); }
                 else skipped++;
                 continue;
             }
             const current = matches[0];
-            const priceDiff = allowPriceUpdates && Math.abs(Number(current.price || 0) - item.price) >= 0.01;
+            const priceDiff = allowPriceUpdates && (Math.abs(Number(current.price || 0) - item.price) >= 0.01 || Math.abs(Number(current.compareAtPrice || 0) - Number(item.compareAtPrice || 0)) >= 0.01);
             const oldBranch = current.branchStock || {};
             const branchDiff = Number(oldBranch.cpt || 0) !== Number(item.branchStock.cpt || 0) || Number(oldBranch.jhb || 0) !== Number(item.branchStock.jhb || 0) || Number(oldBranch.dbn || 0) !== Number(item.branchStock.dbn || 0);
             const stockDiff = allowStockUpdates && (Number(current.stock || 0) !== item.stock || branchDiff);
             if (priceDiff) priceChanged++; if (stockDiff) stockChanged++;
-            if (priceDiff || stockDiff) changes.push({ sku: item.sku, name: item.name, action: 'update', oldPrice: Number(current.price || 0), newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.stock, priceDiff, stockDiff });
+            if (priceDiff || stockDiff) changes.push({ sku: item.sku, name: item.name, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.compareAtPrice, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.stock, priceDiff, stockDiff });
             else unchanged++;
         }
         const token = randomUUID();
@@ -1581,7 +1583,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
     const addNewProducts = settings.addNewProducts !== false;
     try {
         const skus = [...new Set(preview.records.map(p => p.sku))];
-        const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name price stock').lean();
+        const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name price compareAtPrice stock').lean();
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const operations = []; const inserts = []; let skipped = 0;
@@ -1594,7 +1596,10 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
                 continue;
             }
             const current = matches[0]; const set = { updatedAt: new Date() };
-            if (updatePrices && Math.abs(Number(current.price || 0) - item.price) >= 0.01) set.price = item.price;
+            if (updatePrices) {
+                if (Math.abs(Number(current.price || 0) - item.price) >= 0.01) set.price = item.price;
+                if (Math.abs(Number(current.compareAtPrice || 0) - Number(item.compareAtPrice || 0)) >= 0.01) set.compareAtPrice = item.compareAtPrice;
+            }
             if (updateStock && (Number(current.stock || 0) !== item.stock || JSON.stringify(current.branchStock || {}) !== JSON.stringify(item.branchStock || {}))) {
                 set.stock = item.stock;
                 set.branchStock = item.branchStock;
