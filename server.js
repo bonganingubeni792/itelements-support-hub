@@ -540,7 +540,17 @@ app.use(cors());
 app.use((req, res, next) => {
     res.setHeader(
         'Content-Security-Policy',
-       "default-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data: https:; connect-src 'self'"
+        [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com data:",
+            "img-src 'self' data: https:",
+            "connect-src 'self' https:",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'self'"
+        ].join('; ')
     );
     next();
 });
@@ -895,6 +905,11 @@ app.get('/dashboard.html', checkUserAuth, (req, res) => {
 // Invoice Maker is public. Customer dashboards remain protected.
 app.get('/invoice-maker.html', (req, res) => {
     res.sendFile(path.join(viewsPath, 'invoice-maker.html'));
+});
+
+// Serve the existing IT Elements mark as the browser favicon.
+app.get('/favicon.ico', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'itel-support-icon.png'));
 });
 
 // Public static assets (shared CSS/JS) are referenced from the site root.
