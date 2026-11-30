@@ -1446,20 +1446,42 @@ function supplierRecordToProduct(row, markupPercent) {
     return { name, sku, supplierCost: rawPrice, price: sellingPrice, compareAtPrice: rrp || 0, stock, branchStock, hasBranchStock: hasBranch, category, description, imageUrl: images[0] || '', images };
 }
 async function downloadSyntechFeed(url) {
-    const parsed = validateSyntechFeedUrl(url);
-    if (!parsed) throw new Error('Use a valid HTTPS Syntech feed URL (syntech.co.za or a Syntech subdomain).');
-    // Resolve before fetching to guard against private/internal destinations.
-    const addresses = await dns.lookup(parsed.hostname, { all: true }).catch(() => []);
-    if (!addresses.length || addresses.some(entry => {
-        const ip = entry.address.toLowerCase();
-        return ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:') || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('127.') || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || ip === '0.0.0.0';
-    })) throw new Error('The supplier feed host did not resolve to a public address.');
+    let current = validateSyntechFeedUrl(url);
+    if (!current) throw new Error('Use a valid HTTPS Syntech feed URL (syntech.co.za or a Syntech subdomain).');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
+    const isPublicAddress = (address) => {
+        const ip = String(address || '').toLowerCase();
+        return !(ip === '::1' || ip === '0.0.0.0' || ip === '::' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:') || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('127.') || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || ip.startsWith('169.254.'));
+    };
     try {
-        const response = await fetch(parsed.href, { method: 'GET', redirect: 'manual', signal: controller.signal, headers: { 'Accept': 'text/csv,application/xml,text/xml,application/json,*/*' } });
-        if (response.status >= 300 && response.status < 400) throw new Error('The supplier feed redirected. Use its final HTTPS Syntech feed URL.');
-        if (!response.ok) throw new Error(`Supplier feed returned HTTP ${response.status}.`);
+        let response = null;
+        // Syntech's feedhandler.php may issue a normal HTTP redirect to the actual feed.
+        // Follow redirects manually so every hop remains HTTPS, on a Syntech domain,
+        // and resolves only to public IP addresses (prevents redirect-based SSRF).
+        for (let hop = 0; hop <= 5; hop++) {
+            const addresses = await dns.lookup(current.hostname, { all: true }).catch(() => []);
+            if (!addresses.length || addresses.some(entry => !isPublicAddress(entry.address))) {
+                throw new Error('The supplier feed host did not resolve to a public address.');
+            }
+            response = await fetch(current.href, {
+                method: 'GET',
+                redirect: 'manual',
+                signal: controller.signal,
+                headers: { 'Accept': 'text/csv,application/xml,text/xml,application/json,*/*' }
+            });
+            if (response.status >= 300 && response.status < 400) {
+                const location = response.headers.get('location');
+                if (!location) throw new Error(`Syntech feed returned HTTP ${response.status} without a redirect destination.`);
+                if (hop === 5) throw new Error('The Syntech feed redirected too many times. Please copy the final CSV UPDATE feed link from Syntech.');
+                const next = validateSyntechFeedUrl(new URL(location, current).href);
+                if (!next) throw new Error('Syntech redirected outside its secure HTTPS feed domain. Please contact Syntech for the official CSV UPDATE link.');
+                current = next;
+                continue;
+            }
+            break;
+        }
+        if (!response || !response.ok) throw new Error(`Supplier feed returned HTTP ${response ? response.status : 'unknown'}.`);
         const declared = Number(response.headers.get('content-length') || 0);
         if (declared > 25 * 1024 * 1024) throw new Error('Supplier feed is larger than the 25 MB limit.');
         const reader = response.body.getReader(); let total = 0; const chunks = [];
