@@ -121,16 +121,21 @@ const StoreProduct = mongoose.model('StoreProduct', new mongoose.Schema({
 // only confirmed sync summaries are persisted.
 const SupplierFeedSetting = mongoose.model('SupplierFeedSetting', new mongoose.Schema({
     key: { type: String, default: 'syntech', unique: true },
+    name: { type: String, default: 'Syntech CSV Update', trim: true, maxlength: 80 },
+    supplier: { type: String, default: 'Syntech', trim: true, maxlength: 80 },
     url: { type: String, default: '' },
     format: { type: String, enum: ['auto', 'csv', 'xml', 'json'], default: 'auto' },
     markupPercent: { type: Number, default: 35, min: 0, max: 300 },
     updatePrices: { type: Boolean, default: true },
     updateStock: { type: Boolean, default: true },
     addNewProducts: { type: Boolean, default: true },
+    updateDetails: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now }
 }, { collection: 'supplierfeedsettings' }));
 const SupplierFeedSyncRun = mongoose.model('SupplierFeedSyncRun', new mongoose.Schema({
+    feedId: { type: String, default: 'syntech', index: true },
+    feedName: { type: String, default: 'Syntech CSV Update' },
     supplier: { type: String, default: 'Syntech' },
     sourceUrl: { type: String, default: '' },
     markupPercent: { type: Number, default: 35 },
@@ -138,6 +143,7 @@ const SupplierFeedSyncRun = mongoose.model('SupplierFeedSyncRun', new mongoose.S
     added: { type: Number, default: 0 },
     priceChanged: { type: Number, default: 0 },
     stockChanged: { type: Number, default: 0 },
+    detailsChanged: { type: Number, default: 0 },
     unchanged: { type: Number, default: 0 },
     skipped: { type: Number, default: 0 },
     createdAt: { type: Date, default: Date.now }
@@ -1516,28 +1522,48 @@ function parseSupplierFeed(body, format, url) {
 
 app.get('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, res) => {
     try {
-        const setting = await SupplierFeedSetting.findOne({ key: 'syntech' }).lean();
-        const latestRun = await SupplierFeedSyncRun.findOne().sort({ createdAt: -1 }).lean();
-        return res.json({ success: true, settings: setting || { url: '', format: 'auto', markupPercent: 35, updatePrices: true, updateStock: true, addNewProducts: true }, latestRun });
+        const feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
+        const selectedId = String(req.query.feedId || '');
+        const selected = feeds.find(feed => feed.key === selectedId) || feeds[0] || {
+            key: 'syntech', name: 'Syntech CSV Update', supplier: 'Syntech', url: '', format: 'auto', markupPercent: 35,
+            updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: false
+        };
+        const latestRun = await SupplierFeedSyncRun.findOne({ $or: [{ feedId: selected.key }, ...(selected.key === 'syntech' ? [{ feedId: { $exists: false } }] : [])] }).sort({ createdAt: -1 }).lean();
+        return res.json({ success: true, settings: selected, feeds, latestRun });
     } catch (err) { console.error('Supplier feed settings error:', err.message); return res.status(500).json({ success: false, message: 'Could not load supplier feed settings.' }); }
 });
 app.put('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, res) => {
+    const feedId = String(req.body?.feedId || 'syntech').trim().toLowerCase();
+    const name = String(req.body?.name || 'Syntech Feed').trim().slice(0, 80);
+    const supplier = String(req.body?.supplier || 'Syntech').trim().slice(0, 80) || 'Syntech';
     const url = String(req.body?.url || '').trim();
     const format = ['auto','csv','xml','json'].includes(req.body?.format) ? req.body.format : 'auto';
     const markupPercent = Number(req.body?.markupPercent);
+    if (!/^[a-z0-9_-]{2,50}$/.test(feedId)) return res.status(400).json({ success: false, message: 'Invalid feed ID. Use letters, numbers, hyphens or underscores.' });
+    if (!name) return res.status(400).json({ success: false, message: 'Give this supplier feed a name.' });
     if (url && !validateSyntechFeedUrl(url)) return res.status(400).json({ success: false, message: 'Feed URL must be HTTPS and hosted on syntech.co.za or a Syntech subdomain.' });
     if (!Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 300) return res.status(400).json({ success: false, message: 'Markup must be between 0% and 300%.' });
     try {
-        const settings = await SupplierFeedSetting.findOneAndUpdate({ key: 'syntech' }, { $set: {
-            url, format, markupPercent, updatePrices: req.body?.updatePrices !== false,
-            updateStock: req.body?.updateStock !== false, addNewProducts: req.body?.addNewProducts !== false, updatedAt: new Date()
-        }, $setOnInsert: { key: 'syntech' } }, { upsert: true, new: true, runValidators: true }).lean();
-        return res.json({ success: true, settings, message: 'Syntech feed settings saved.' });
+        const settings = await SupplierFeedSetting.findOneAndUpdate({ key: feedId }, { $set: {
+            name, supplier, url, format, markupPercent, updatePrices: req.body?.updatePrices !== false,
+            updateStock: req.body?.updateStock !== false, addNewProducts: req.body?.addNewProducts !== false, updateDetails: req.body?.updateDetails === true, updatedAt: new Date()
+        }, $setOnInsert: { key: feedId } }, { upsert: true, new: true, runValidators: true }).lean();
+        return res.json({ success: true, settings, message: `${name} settings saved.` });
     } catch (err) { console.error('Supplier feed save error:', err.message); return res.status(500).json({ success: false, message: 'Could not save supplier feed settings.' }); }
+});
+app.delete('/api/admin/store/supplier-feed/settings/:feedId', checkAdminAuth, async (req, res) => {
+    const feedId = String(req.params.feedId || '').trim().toLowerCase();
+    if (!/^[a-z0-9_-]{2,50}$/.test(feedId)) return res.status(400).json({ success: false, message: 'Invalid supplier feed.' });
+    try {
+        const result = await SupplierFeedSetting.deleteOne({ key: feedId });
+        if (!result.deletedCount) return res.status(404).json({ success: false, message: 'Supplier feed not found.' });
+        return res.json({ success: true, message: 'Supplier feed settings removed. Product catalogue data was not changed.' });
+    } catch (err) { console.error('Supplier feed delete error:', err.message); return res.status(500).json({ success: false, message: 'Could not remove supplier feed settings.' }); }
 });
 app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, res) => {
     try {
-        const settings = await SupplierFeedSetting.findOne({ key: 'syntech' }).lean();
+        const feedId = String(req.body?.feedId || 'syntech').trim().toLowerCase();
+        const settings = await SupplierFeedSetting.findOne({ key: feedId }).lean();
         const url = String(req.body?.url || settings?.url || '').trim();
         const format = ['auto','csv','xml','json'].includes(req.body?.format) ? req.body.format : (settings?.format || 'auto');
         const markup = Number(req.body?.markupPercent ?? settings?.markupPercent ?? 35);
@@ -1556,14 +1582,15 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             feedSeen.add(key);
             uniqueValid.push(item);
         }
-        const existing = await StoreProduct.find({ sku: { $in: [...new Set(uniqueValid.map(p => p.sku))] } }).select('_id sku name price stock branchStock').lean();
+        const existing = await StoreProduct.find({ sku: { $in: [...new Set(uniqueValid.map(p => p.sku))] } }).select('_id sku name category description imageUrl images price stock branchStock').lean();
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const seen = new Set(); const changes = [];
         const allowAddNew = req.body?.addNewProducts !== false;
         const allowPriceUpdates = req.body?.updatePrices !== false;
         const allowStockUpdates = req.body?.updateStock !== false;
-        let added = 0, priceChanged = 0, stockChanged = 0, unchanged = 0, skipped = errors.length;
+        const allowDetailUpdates = req.body?.updateDetails === true;
+        let added = 0, priceChanged = 0, stockChanged = 0, detailsChanged = 0, unchanged = 0, skipped = errors.length;
         for (const item of uniqueValid) {
             const key = item.sku.toUpperCase();
             if (seen.has(key)) { skipped++; continue; } seen.add(key);
@@ -1579,19 +1606,21 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             const oldBranch = current.branchStock || {};
             const branchDiff = Number(oldBranch.cpt || 0) !== Number(item.branchStock.cpt || 0) || Number(oldBranch.jhb || 0) !== Number(item.branchStock.jhb || 0) || Number(oldBranch.dbn || 0) !== Number(item.branchStock.dbn || 0);
             const stockDiff = allowStockUpdates && (Number(current.stock || 0) !== item.stock || branchDiff);
-            if (priceDiff) priceChanged++; if (stockDiff) stockChanged++;
-            if (priceDiff || stockDiff) changes.push({ sku: item.sku, name: item.name, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.compareAtPrice, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.stock, priceDiff, stockDiff });
+            const detailsDiff = allowDetailUpdates && (String(current.name || '') !== item.name || (item.description && String(current.description || '') !== item.description) || (item.category && String(current.category || '') !== item.category) || (item.imageUrl && String(current.imageUrl || '') !== item.imageUrl) || (item.images?.length && JSON.stringify(current.images || []) !== JSON.stringify(item.images)));
+            if (priceDiff) priceChanged++; if (stockDiff) stockChanged++; if (detailsDiff) detailsChanged++;
+            if (priceDiff || stockDiff || detailsDiff) changes.push({ sku: item.sku, name: item.name, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.compareAtPrice, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.stock, priceDiff, stockDiff, detailsDiff });
             else unchanged++;
         }
         const token = randomUUID();
         const effectiveSettings = {
             updatePrices: req.body?.updatePrices !== false,
             updateStock: req.body?.updateStock !== false,
-            addNewProducts: req.body?.addNewProducts !== false
+            addNewProducts: req.body?.addNewProducts !== false,
+            updateDetails: req.body?.updateDetails === true
         };
-        supplierFeedPreviews.set(token, { createdAt: Date.now(), url, markup, settings: effectiveSettings, records: uniqueValid, summary: { scanned: rows.length, added, priceChanged, stockChanged, unchanged, skipped: skipped + (valid.length - uniqueValid.length) } });
+        supplierFeedPreviews.set(token, { createdAt: Date.now(), feedId, supplier: String(req.body?.supplier || settings?.supplier || 'Syntech').trim().slice(0,80), feedName: String(req.body?.name || settings?.name || 'Syntech Feed').trim().slice(0,80), url, markup, settings: effectiveSettings, records: uniqueValid, summary: { scanned: rows.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped: skipped + (valid.length - uniqueValid.length) } });
         for (const [key, value] of supplierFeedPreviews) if (Date.now() - value.createdAt > 15 * 60 * 1000) supplierFeedPreviews.delete(key);
-        return res.json({ success: true, token, summary: { scanned: rows.length, valid: valid.length, added, priceChanged, stockChanged, unchanged, skipped }, sample: changes.slice(0, 60), message: 'Preview ready. No products have been changed yet.' });
+        return res.json({ success: true, token, summary: { scanned: rows.length, valid: valid.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped }, sample: changes.slice(0, 60), message: 'Preview ready. No products have been changed yet.' });
     } catch (err) { console.error('Syntech feed preview error:', err.message); return res.status(400).json({ success: false, message: err.message || 'Could not preview the supplier feed.' }); }
 });
 app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res) => {
@@ -1603,6 +1632,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
     const updatePrices = settings.updatePrices !== false;
     const updateStock = settings.updateStock !== false;
     const addNewProducts = settings.addNewProducts !== false;
+    const updateDetails = settings.updateDetails === true;
     try {
         const skus = [...new Set(preview.records.map(p => p.sku))];
         const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name price compareAtPrice stock').lean();
@@ -1626,18 +1656,25 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
                 set.stock = item.stock;
                 set.branchStock = item.branchStock;
             }
+            if (updateDetails) {
+                if (item.name) set.name = item.name;
+                if (item.description) set.description = item.description;
+                if (item.category) set.category = item.category;
+                if (item.imageUrl) set.imageUrl = item.imageUrl;
+                if (item.images && item.images.length) set.images = item.images;
+            }
             if (Object.keys(set).length > 1) operations.push({ updateOne: { filter: { _id: current._id }, update: { $set: set } } });
         }
         let added = 0, updated = 0;
         for (let i = 0; i < operations.length; i += 500) { const result = await StoreProduct.bulkWrite(operations.slice(i, i + 500), { ordered: false }); updated += result.modifiedCount || 0; }
         for (let i = 0; i < inserts.length; i += 500) { const result = await StoreProduct.insertMany(inserts.slice(i, i + 500), { ordered: false }); added += result.length; }
         const summary = preview.summary;
-        const run = await SupplierFeedSyncRun.create({ sourceUrl: preview.url, markupPercent: preview.markup, scanned: summary.scanned, added, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped });
-        return res.json({ success: true, message: 'Syntech catalogue synchronisation completed. New products were added as drafts.', summary: { scanned: summary.scanned, added, updated, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped }, run });
+        const run = await SupplierFeedSyncRun.create({ feedId: preview.feedId || 'syntech', feedName: preview.feedName || 'Syntech Feed', supplier: preview.supplier || 'Syntech', sourceUrl: preview.url, markupPercent: preview.markup, scanned: summary.scanned, added, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, detailsChanged: updateDetails ? summary.detailsChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped });
+        return res.json({ success: true, message: 'Syntech catalogue synchronisation completed. New products were added as drafts.', summary: { scanned: summary.scanned, added, updated, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, detailsChanged: updateDetails ? summary.detailsChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped }, run });
     } catch (err) { console.error('Syntech feed apply error:', err.message); return res.status(500).json({ success: false, message: 'Sync stopped before completion. Refresh the catalogue and check sync history before retrying.' }); }
 });
 app.get('/api/admin/store/supplier-feed/history', checkAdminAuth, async (req, res) => {
-    try { const runs = await SupplierFeedSyncRun.find().sort({ createdAt: -1 }).limit(20).lean(); return res.json({ success: true, runs }); }
+    try { const feedId = String(req.query.feedId || '').trim(); const filter = feedId ? { $or: [{ feedId }, ...(feedId === 'syntech' ? [{ feedId: { $exists: false } }] : [])] } : {}; const runs = await SupplierFeedSyncRun.find(filter).sort({ createdAt: -1 }).limit(30).lean(); return res.json({ success: true, runs }); }
     catch (err) { return res.status(500).json({ success: false, message: 'Could not load supplier sync history.' }); }
 });
 
@@ -1824,8 +1861,12 @@ app.post('/api/admin/store/products/bulk-action', checkAdminAuth, async (req, re
 
 // ADMIN: Permanently delete every product after a typed confirmation.
 app.delete('/api/admin/store/products', checkAdminAuth, async (req, res) => {
-    if (!req.body || req.body.confirm !== 'DELETE ALL') return res.status(400).json({ success: false, message: 'Confirmation required.' });
+    if (!req.body || req.body.confirm !== 'DELETE ALL') return res.status(400).json({ success: false, message: 'Type DELETE ALL to confirm this permanent action.' });
+    const expectedCount = Number(req.body.expectedCount);
+    if (!Number.isSafeInteger(expectedCount) || expectedCount < 0) return res.status(400).json({ success: false, message: 'A valid catalogue count is required for confirmation.' });
     try {
+        const actualCount = await StoreProduct.countDocuments({});
+        if (actualCount !== expectedCount) return res.status(409).json({ success: false, message: `Catalogue changed since confirmation. It currently contains ${actualCount} products. Refresh and confirm again.` });
         const result = await StoreProduct.deleteMany({});
         return res.json({ success: true, deleted: result.deletedCount || 0 });
     } catch (err) {
