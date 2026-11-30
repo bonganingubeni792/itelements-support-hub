@@ -672,6 +672,8 @@ nav{flex:1;justify-content:center;align-items:center;gap:clamp(12px,2vw,28px);wh
 @media(max-width:520px){.branch-stock-public{gap:5px;font-size:10px}}
 
 #productPagination{position:relative!important;z-index:200!important;pointer-events:auto!important}
+#productPagination button{pointer-events:auto!important;position:relative!important;z-index:202!important;cursor:pointer!important}
+#productPagination button:disabled{cursor:not-allowed!important}
 #productPagination .pagination-buttons{position:relative!important;z-index:201!important;pointer-events:auto!important}
 #productPagination .pagination-buttons button{position:relative!important;z-index:202!important;pointer-events:auto!important;touch-action:manipulation;cursor:pointer!important}
 </style><link rel="stylesheet" href="/nav-store-global.css?v=20261119-store-header-match-v5"><link rel="stylesheet" href="/responsive.css?v=20261115-layout-v5"><link rel="stylesheet" href="/ite-store-mobile.css?v=20261115-mobile-v3"><style>
@@ -1698,12 +1700,12 @@ function render(){
  if(pager){
   if(totalPages>1){
    const buttons=[];
-   buttons.push(`<button type="button" data-page="${currentProductPage-1}" onclick="window.goToProductPage(${currentProductPage-1})" ${currentProductPage===1?'disabled':''} aria-label="Previous 50 products">Previous 50</button>`);
+   buttons.push(`<button type="button" data-page="${currentProductPage-1}" ${currentProductPage===1?'disabled':''} aria-label="Previous 50 products">Previous 50</button>`);
    let first=Math.max(1,currentProductPage-2),last=Math.min(totalPages,currentProductPage+2);
-   if(first>1){buttons.push('<button type="button" data-page="1" onclick="window.goToProductPage(1)">1</button>');if(first>2)buttons.push('<span class="pagination-ellipsis">…</span>');}
-   for(let n=first;n<=last;n++)buttons.push(`<button type="button" data-page="${n}" onclick="window.goToProductPage(${n})" class="${n===currentProductPage?'active':''}" aria-current="${n===currentProductPage?'page':'false'}">${n}</button>`);
-   if(last<totalPages){if(last<totalPages-1)buttons.push('<span class="pagination-ellipsis">…</span>');buttons.push(`<button type="button" data-page="${totalPages}" onclick="window.goToProductPage(${totalPages})">${totalPages}</button>`);}
-   buttons.push(`<button type="button" data-page="${currentProductPage+1}" onclick="window.goToProductPage(${currentProductPage+1})" ${currentProductPage===totalPages?'disabled':''} aria-label="Next 50 products">Next 50</button>`);
+   if(first>1){buttons.push('<button type="button" data-page="1">1</button>');if(first>2)buttons.push('<span class="pagination-ellipsis">…</span>');}
+   for(let n=first;n<=last;n++)buttons.push(`<button type="button" data-page="${n}" class="${n===currentProductPage?'active':''}" aria-current="${n===currentProductPage?'page':'false'}">${n}</button>`);
+   if(last<totalPages){if(last<totalPages-1)buttons.push('<span class="pagination-ellipsis">…</span>');buttons.push(`<button type="button" data-page="${totalPages}">${totalPages}</button>`);}
+   buttons.push(`<button type="button" data-page="${currentProductPage+1}" ${currentProductPage===totalPages?'disabled':''} aria-label="Next 50 products">Next 50</button>`);
    pager.innerHTML=`<span class="pagination-summary">Showing ${startIndex+1}–${Math.min(startIndex+PRODUCTS_PER_PAGE,total)} of ${total} products · Page ${currentProductPage} of ${totalPages}</span><div class="pagination-buttons">${buttons.join('')}</div>`;
   }else pager.innerHTML=total?'<span class="pagination-summary">Showing all products on one page</span>':'';
  }
@@ -2281,16 +2283,19 @@ window.goToProductPage=function(page){
  if(grid)grid.scrollIntoView({behavior:'smooth',block:'start'});
 };
 
-// Capture the click before other store scripts can cancel or swallow it.
-document.addEventListener('click',function(event){
- const button=event.target && event.target.closest
-  ? event.target.closest('#productPagination button[data-page]')
-  : null;
- if(!button || button.disabled)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- window.goToProductPage(button.getAttribute('data-page'));
-},true);
+// Handle pagination directly on its own container. Delegation keeps the
+// controls working after render() replaces the pager HTML, without relying on
+// inline handlers or a document-wide capture listener.
+const productPager=$('productPagination');
+if(productPager&&!productPager.dataset.paginationBound){
+ productPager.dataset.paginationBound='true';
+ productPager.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-page]');
+  if(!button||button.disabled)return;
+  event.preventDefault();
+  window.goToProductPage(button.dataset.page);
+ });
+}
 async function load(){
  let catalogueResponse;
  try{
