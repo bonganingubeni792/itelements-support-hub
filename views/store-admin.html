@@ -212,6 +212,30 @@ body:has(.ite-store-sidebar) [id*="whatsapp"] {
 .department-audit-info select{width:100%;margin-top:8px;padding:8px;border:1px solid #d9dfe7;border-radius:8px;background:#fff;font-size:11px}
 .department-audit-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:#596575;font-size:11px}
 @media(max-width:760px){.department-audit-grid{grid-template-columns:1fr}.department-audit-card{grid-template-columns:76px minmax(0,1fr)}.department-audit-card>img,.department-no-image{width:76px;height:76px}}
+
+/* Store catalogue bulk actions: clear hierarchy, consistent sizing and accessible states. */
+#catalogue .bulk-toolbar{gap:9px;padding:15px 0 16px;align-items:center}
+#catalogue .bulk-toolbar .btn{min-height:38px;padding:9px 13px;border-radius:9px;font-size:10px;font-weight:800;letter-spacing:.01em;white-space:normal;line-height:1.25;box-shadow:0 1px 2px rgba(20,25,35,.04)}
+#catalogue .bulk-toolbar .btn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(20,25,35,.08)}
+#catalogue #publishSelected,#catalogue #publishAll{background:#edf9f1;border-color:#c9ead4;color:#13743d}
+#catalogue #publishSelected:hover,#catalogue #publishAll:hover{background:#ddf3e5;border-color:#a8dcbc}
+#catalogue #draftSelected,#catalogue #draftAll{background:#fff8e9;border-color:#f0dfb5;color:#8b5a08}
+#catalogue #draftSelected:hover,#catalogue #draftAll:hover{background:#fff1d2;border-color:#e7ce91}
+#catalogue #deleteSelected,#catalogue #stockAllOut,#catalogue #stockSelectedOut{background:#fff1f1;border-color:#f2cccc;color:#b42323}
+#catalogue #deleteSelected:hover,#catalogue #stockAllOut:hover,#catalogue #stockSelectedOut:hover{background:#ffe4e4;border-color:#e9aaaa}
+#catalogue #savePageStock{background:var(--red);border-color:var(--red);color:#fff}
+#catalogue #stockAllIn,#catalogue #stockSelectedIn{background:#f1f6ff;border-color:#d6e3fa;color:#285a9e}
+#catalogue .bulk-select-all{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:#39414c;white-space:nowrap}
+#catalogue #selectedCount{font-size:10px;font-weight:750;color:#818894;white-space:nowrap;margin-right:3px}
+#catalogue .bulk-stock-qty{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:750;color:#737b87;white-space:nowrap}
+#catalogue .bulk-stock-qty input{width:66px;min-height:36px;border:1px solid #dfe3e9;border-radius:8px;padding:7px 9px}
+#catalogue .bulk-toolbar .btn:focus-visible{outline:3px solid rgba(224,0,0,.2);outline-offset:2px}
+#catalogue .bulk-toolbar .btn:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+#productList .load-error{padding:22px;border:1px solid #f0d2d2;border-radius:12px;background:#fff8f8;color:#6f3030;text-align:left}
+#productList .load-error strong{display:block;color:#a00000;margin-bottom:5px;font-size:13px}
+#productList .load-error p{margin:5px 0;color:#765858;font-size:11px;line-height:1.6}
+#productList .load-error .btn{margin-top:10px}
+@media(max-width:700px){#catalogue .bulk-toolbar{align-items:stretch}#catalogue .bulk-toolbar .btn{flex:1 1 145px}#catalogue .bulk-select-all{flex:1 1 100%}#catalogue .bulk-stock-qty{flex:1 1 100%}#catalogue #selectedCount{flex:1 1 100%}}
 </style><link rel="stylesheet" href="/nav-store-global.css?v=20261119-store-header-match-v5">
 <style id="ite-store-manager-layout-final">
 /* Store workspace: keep the same two-workspace switch shown in the reference */
@@ -516,9 +540,9 @@ body{overflow-x:hidden}
 <div class="bulk-toolbar">
   <label class="bulk-select-all"><input type="checkbox" id="selectAllProducts"> Select all shown</label>
   <span id="selectedCount">0 selected</span>
-  <button class="btn" type="button" id="publishSelected">Publish selected</button>
-  <button class="btn" type="button" id="draftSelected">Set selected to draft</button>
-  <button class="btn softred" type="button" id="deleteSelected">Delete selected</button>
+  <button class="btn" type="button" id="publishSelected" disabled>Publish selected</button>
+  <button class="btn" type="button" id="draftSelected" disabled>Set selected to draft</button>
+  <button class="btn softred" type="button" id="deleteSelected" disabled>Delete selected</button>
   <button class="btn" type="button" id="publishAll">Publish ALL products</button>
   <button class="btn" type="button" id="draftAll">Set ALL to draft</button>
   <button class="btn primary" type="button" id="savePageStock">Save all 50 stock changes</button>
@@ -921,7 +945,28 @@ $('ordersList').addEventListener('change',async e=>{
  catch(err){alert(err.message||'Could not update order.');await loadOrders();}
 });
 
-async function load(){try{const d=await api('/api/admin/store/products');products=d.products||[];render();}catch(e){$('productList').innerHTML=`<div class="notice error">${escapeHtml(e.message)}. Check that you are signed in as an administrator and the store APIs are deployed.</div>`;}}
+async function load(){
+ const list=$('productList');
+ if(list)list.innerHTML='<div class="empty" role="status">Loading your products…</div>';
+ try{
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  let d;
+  try{d=await api('/api/admin/store/products',{signal:controller.signal});}
+  finally{clearTimeout(timeout);}
+  if(!d||!Array.isArray(d.products))throw Error('The store API returned an unexpected response. Please check the Render deployment and server logs.');
+  products=d.products;
+  adminPage=1;
+  render();
+  if(!products.length){
+   list.innerHTML='<div class="empty"><strong>No products were returned by the connected store database.</strong><br>Your catalogue is currently empty in this database. If products existed before, check that Render is using the same MONGODB_URI and database as the previous deployment. Do not re-import until the database connection has been checked.</div>';
+  }
+ }catch(e){
+  const message=e.name==='AbortError'?'The store products request timed out after 20 seconds. Check the Render service and MongoDB connection.':(e.message||'Could not load your products.');
+  if(list)list.innerHTML=`<div class="load-error" role="alert"><strong>Products could not be loaded</strong><p>${escapeHtml(message)}</p><p>Check that you are signed in as an administrator, then refresh. If the problem continues, check the Render logs for “Admin store products error” and confirm the MONGODB_URI points to the database containing your catalogue.</p><button class="btn" type="button" id="retryProducts">Try again</button></div>`;
+  $('retryProducts')?.addEventListener('click',load,{once:true});
+ }
+}
 $('productImageFile').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
  $('imageUploadStatus').textContent='Uploading image…';
