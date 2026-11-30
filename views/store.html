@@ -3040,3 +3040,23 @@ checkReturnedPayment();
 </style>
 
 </body></html>
+<style id="ite-cart-drawer-above-product-detail-fix">
+/* The cart drawer must sit above the full-screen product detail modal.
+   Product detail uses z-index 100100; keep the cart drawer higher so the
+   Cart button visibly opens it without closing the product being viewed. */
+#drawer.drawer,
+.drawer#drawer {
+  z-index: 100200 !important;
+}
+#drawer.drawer.open {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+#drawer.drawer .cartpanel {
+  position: relative !important;
+  z-index: 100201 !important;
+  pointer-events: auto !important;
+}
+</style>
