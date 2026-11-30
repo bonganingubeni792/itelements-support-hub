@@ -102,6 +102,7 @@ const StoreProduct = mongoose.model('StoreProduct', new mongoose.Schema({
     description: { type: String, default: '', trim: true, maxlength: 10000 },
     price: { type: Number, required: true, min: 0 },
     compareAtPrice: { type: Number, default: 0, min: 0 },
+    supplierRrp: { type: Number, default: 0, min: 0 },
     productType: { type: String, enum: ['normal', 'sale'], default: 'normal' },
     stock: { type: Number, default: 0, min: 0 },
     branchStock: {
@@ -1416,28 +1417,50 @@ function xmlFeedRows(xml) {
 function supplierRecordToProduct(row, markupPercent) {
     const normalized = {};
     for (const [key, value] of Object.entries(row || {})) normalized[String(key).toLowerCase().replace(/[^a-z0-9]/g, '')] = value;
-    const get = (...keys) => { for (const key of keys) { const value = normalized[key.toLowerCase().replace(/[^a-z0-9]/g, '')]; if (value !== undefined && String(value).trim() !== '') return value; } return ''; };
+    const get = (...keys) => {
+        for (const key of keys) {
+            const value = normalized[key.toLowerCase().replace(/[^a-z0-9]/g, '')];
+            if (value !== undefined && String(value).trim() !== '') return value;
+        }
+        return '';
+    };
     const name = String(get('name','product','productname','title')).trim().slice(0, 120);
     const sku = String(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
     const rawPrice = parseFeedNumber(get('price','sellingprice','regularprice','cost','unitprice'));
-    const rrp = parseFeedNumber(get('rec','rrp','recommendedretailprice','compareatprice','oldprice'));
+    // Syntech's documented field is rrp_incl (RRP including VAT). Do not use dealer cost.
+    const supplierRrp = parseFeedNumber(get('rrp_incl','rrpincl','rec','rrp','recommendedretailprice'));
     const currency = String(get('currency','currencycode')).trim().toUpperCase();
     if (currency && !['ZAR','R','RAND','RANDS'].includes(currency)) return { error: `Unsupported supplier currency ${currency}; only ZAR is accepted.` };
-    if (!name || !sku) return { error: 'A product is missing its name or SKU.' };
-    if (rrp === null || rrp <= 0) return { error: 'A product is missing a valid Syntech RRP. It was skipped so the updater never calculates from the supplier/original price.' };
-    // IT Elements selling price is based on Syntech RRP, not supplier/original cost.
-    const sellingPrice = Math.round(rrp * (1 + markupPercent / 100) * 100) / 100;
+    if (!sku) return { error: 'A product row is missing its SKU.' };
+    if (supplierRrp === null || supplierRrp <= 0) return { error: 'This SKU has no valid Syntech rrp_incl value. The row was skipped; dealer cost is never used as the markup base.' };
+
+    const sellingPrice = Math.round(supplierRrp * (1 + markupPercent / 100) * 100) / 100;
     const cpt = parseFeedNumber(get('cptstock','cpt','capetownstock','capetown'));
     const jhb = parseFeedNumber(get('jhbstock','jhb','johannesburgstock','johannesburg'));
     const dbn = parseFeedNumber(get('dbnstock','dbn','db','durbanstock','durban'));
-    const hasBranch = cpt !== null || jhb !== null || dbn !== null;
+    const hasBranchStock = cpt !== null || jhb !== null || dbn !== null;
     const stockRaw = parseFeedNumber(get('stock','quantity','inventory','qty'));
-    const branchStock = { cpt: Math.max(0, Math.floor(cpt || 0)), jhb: Math.max(0, Math.floor(jhb || 0)), dbn: Math.max(0, Math.floor(dbn || 0)) };
-    const stock = hasBranch ? branchStock.cpt + branchStock.jhb + branchStock.dbn : Math.max(0, Math.floor(stockRaw || 0));
-    const imagesText = [get('featuredimage','featuredimageurl','mainimage','image','imageurl','url'), get('additionalimages','extraimages','galleryimages'), get('allimage','allimages','images')].join(' ');
-    const images = [...new Set((imagesText.match(/https?:\/\/[^\s,;|"'<>]+/gi) || []).map(url => url.replace(/[)\]}]+$/, '')).filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
+    const hasStockData = hasBranchStock || stockRaw !== null;
+    const branchStock = {
+        cpt: Math.max(0, Math.floor(cpt || 0)),
+        jhb: Math.max(0, Math.floor(jhb || 0)),
+        dbn: Math.max(0, Math.floor(dbn || 0))
+    };
+    const stock = hasBranchStock
+        ? branchStock.cpt + branchStock.jhb + branchStock.dbn
+        : Math.max(0, Math.floor(stockRaw || 0));
+
+    // Syntech full CSV uses headers with spaces; normalization above handles these aliases.
+    const imagesText = [
+        get('featured_image','featuredimage','featuredimageurl','mainimage','image','imageurl'),
+        get('additional_images','additionalimages','extraimages','galleryimages'),
+        get('all_images','allimages','allimage','images')
+    ].join(' ');
+    const images = [...new Set((imagesText.match(/https?:\/\/[^\s,;|"'<>]+/gi) || [])
+        .map(url => url.replace(/[)\]}]+$/, ''))
+        .filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
     const description = String(get('description','details','specifications','shortdesc','shortdescription')).trim().slice(0, 10000);
-    const suppliedCategory = String(get('categories','categoriesalt','category','department','type')).split(/[|;>]/)[0].trim();
+    const suppliedCategory = String(get('categories','categoriesalt','categorytree','categorytreealt','category','department','type')).split(/[|;>]/)[0].trim();
     const text = `${name} ${sku} ${description}`.toLowerCase();
     const rules = [
         ['Graphics Cards', /graphics card|geforce|nvidia rtx|radeon rx|\bgpu\b/], ['Processors (CPU)', /processor|\bcpu\b|ryzen|intel core/],
@@ -1448,8 +1471,14 @@ function supplierRecordToProduct(row, markupPercent) {
         ['Printers & Scanners', /printer|scanner/], ['UPS & Power Protection', /\bups\b|inverter|power station|surge protector/]
     ];
     const inferred = rules.find(([, regex]) => regex.test(text));
-    const category = (suppliedCategory && suppliedCategory.length <= 80 ? suppliedCategory : '') || inferred?.[0] || 'Other Accessories';
-    return { name, sku, supplierCost: rawPrice, price: sellingPrice, compareAtPrice: rrp || 0, stock, branchStock, hasBranchStock: hasBranch, category, description, imageUrl: images[0] || '', images };
+    const category = (suppliedCategory && suppliedCategory.length <= 80 ? suppliedCategory : '') || inferred?.[0] || (name ? 'Other Accessories' : '');
+    return {
+        name, sku, supplierCost: rawPrice, supplierRrp,
+        price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
+        category, description, imageUrl: images[0] || '', images,
+        hasName: !!name, hasDetailsData: !!(name || description || suppliedCategory || images.length),
+        hasRrp: true
+    };
 }
 async function downloadSyntechFeed(url) {
     let current = validateSyntechFeedUrl(url);
@@ -1506,7 +1535,7 @@ function parseSupplierFeed(body, format, url) {
     const selected = format === 'auto' ? (/\.json(?:[?#]|$)/i.test(url) ? 'json' : /\.xml(?:[?#]|$)/i.test(url) ? 'xml' : 'csv') : format;
     if (selected === 'json') {
         const parsed = JSON.parse(body);
-        const rows = Array.isArray(parsed) ? parsed : (parsed.products || parsed.items || parsed.data?.products || parsed.data?.items || []);
+        const rows = Array.isArray(parsed) ? parsed : (parsed.syntechstock?.products || parsed.products || parsed.items || parsed.data?.products || parsed.data?.items || []);
         if (!Array.isArray(rows)) throw new Error('JSON feed must contain a product array (products, items or data.products).');
         return rows;
     }
@@ -1582,7 +1611,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             feedSeen.add(key);
             uniqueValid.push(item);
         }
-        const existing = await StoreProduct.find({ sku: { $in: [...new Set(uniqueValid.map(p => p.sku))] } }).select('_id sku name category description imageUrl images price stock branchStock').lean();
+        const existing = await StoreProduct.find({ sku: { $in: [...new Set(uniqueValid.map(p => p.sku))] } }).select('_id sku name category description imageUrl images price supplierRrp stock branchStock').lean();
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const seen = new Set(); const changes = [];
@@ -1597,18 +1626,23 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             const matches = bySku.get(key) || [];
             if (matches.length > 1) { skipped++; changes.push({ sku: item.sku, name: item.name, action: 'skip', reason: 'Duplicate SKU already exists in IT Elements catalogue.' }); continue; }
             if (!matches.length) {
-                if (allowAddNew) { added++; changes.push({ sku: item.sku, name: item.name, action: 'add', supplierRrp: item.compareAtPrice, newPrice: item.price, stock: item.stock }); }
-                else skipped++;
+                if (allowAddNew && item.hasName) {
+                    added++;
+                    changes.push({ sku: item.sku, name: item.name, action: 'add', supplierRrp: item.supplierRrp, newPrice: item.price, stock: item.hasStockData ? item.stock : 'Not supplied', reason: 'New SKU from a full feed; it will be added as a private draft.' });
+                } else {
+                    skipped++;
+                    changes.push({ sku: item.sku, name: item.name || '—', action: 'skip', reason: 'This SKU is not in your catalogue and this update feed does not contain the product name/details. Use the FULL feed to add new products.' });
+                }
                 continue;
             }
             const current = matches[0];
-            const priceDiff = allowPriceUpdates && (Math.abs(Number(current.price || 0) - item.price) >= 0.01 || Math.abs(Number(current.compareAtPrice || 0) - Number(item.compareAtPrice || 0)) >= 0.01);
+            const priceDiff = allowPriceUpdates && item.hasRrp && (Math.abs(Number(current.price || 0) - item.price) >= 0.01 || Math.abs(Number(current.supplierRrp || 0) - Number(item.supplierRrp || 0)) >= 0.01);
             const oldBranch = current.branchStock || {};
-            const branchDiff = Number(oldBranch.cpt || 0) !== Number(item.branchStock.cpt || 0) || Number(oldBranch.jhb || 0) !== Number(item.branchStock.jhb || 0) || Number(oldBranch.dbn || 0) !== Number(item.branchStock.dbn || 0);
-            const stockDiff = allowStockUpdates && (Number(current.stock || 0) !== item.stock || branchDiff);
-            const detailsDiff = allowDetailUpdates && (String(current.name || '') !== item.name || (item.description && String(current.description || '') !== item.description) || (item.category && String(current.category || '') !== item.category) || (item.imageUrl && String(current.imageUrl || '') !== item.imageUrl) || (item.images?.length && JSON.stringify(current.images || []) !== JSON.stringify(item.images)));
+            const branchDiff = item.hasStockData && (Number(oldBranch.cpt || 0) !== Number(item.branchStock.cpt || 0) || Number(oldBranch.jhb || 0) !== Number(item.branchStock.jhb || 0) || Number(oldBranch.dbn || 0) !== Number(item.branchStock.dbn || 0));
+            const stockDiff = allowStockUpdates && item.hasStockData && (Number(current.stock || 0) !== item.stock || branchDiff);
+            const detailsDiff = allowDetailUpdates && item.hasDetailsData && ((item.name && String(current.name || '') !== item.name) || (item.description && String(current.description || '') !== item.description) || (item.category && String(current.category || '') !== item.category) || (item.imageUrl && String(current.imageUrl || '') !== item.imageUrl) || (item.images?.length && JSON.stringify(current.images || []) !== JSON.stringify(item.images)));
             if (priceDiff) priceChanged++; if (stockDiff) stockChanged++; if (detailsDiff) detailsChanged++;
-            if (priceDiff || stockDiff || detailsDiff) changes.push({ sku: item.sku, name: item.name, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.compareAtPrice, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.stock, priceDiff, stockDiff, detailsDiff });
+            if (priceDiff || stockDiff || detailsDiff) changes.push({ sku: item.sku, name: item.name || current.name, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.supplierRrp, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.hasStockData ? item.stock : undefined, priceDiff, stockDiff, detailsDiff, reason: 'Matched by SKU.' });
             else unchanged++;
         }
         const token = randomUUID();
@@ -1635,7 +1669,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
     const updateDetails = settings.updateDetails === true;
     try {
         const skus = [...new Set(preview.records.map(p => p.sku))];
-        const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name price compareAtPrice stock').lean();
+        const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name price supplierRrp stock').lean();
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const operations = []; const inserts = []; let skipped = 0;
@@ -1643,20 +1677,22 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
             const matches = bySku.get(item.sku.toUpperCase()) || [];
             if (matches.length > 1) { skipped++; continue; }
             if (!matches.length) {
-                if (!addNewProducts) continue;
-                inserts.push({ name: item.name, sku: item.sku, category: item.category || 'Other Accessories', description: item.description || '', price: item.price, compareAtPrice: item.compareAtPrice || 0, productType: 'normal', stock: item.stock, branchStock: item.branchStock, status: 'draft', featured: false, imageUrl: item.imageUrl || '', images: item.images || [], createdAt: new Date(), updatedAt: new Date() });
+                // Syntech UPDATE feeds intentionally omit names, categories and images.
+                // They may update existing SKUs, but only a FULL feed may create new products.
+                if (!addNewProducts || !item.hasName) { skipped++; continue; }
+                inserts.push({ name: item.name, sku: item.sku, category: item.category || 'Other Accessories', description: item.description || '', price: item.price, supplierRrp: item.supplierRrp || 0, compareAtPrice: 0, productType: 'normal', stock: item.hasStockData ? item.stock : 0, branchStock: item.branchStock, status: 'draft', featured: false, imageUrl: item.imageUrl || '', images: item.images || [], createdAt: new Date(), updatedAt: new Date() });
                 continue;
             }
             const current = matches[0]; const set = { updatedAt: new Date() };
-            if (updatePrices) {
+            if (updatePrices && item.hasRrp) {
                 if (Math.abs(Number(current.price || 0) - item.price) >= 0.01) set.price = item.price;
-                if (Math.abs(Number(current.compareAtPrice || 0) - Number(item.compareAtPrice || 0)) >= 0.01) set.compareAtPrice = item.compareAtPrice;
+                if (Math.abs(Number(current.supplierRrp || 0) - Number(item.supplierRrp || 0)) >= 0.01) set.supplierRrp = item.supplierRrp;
             }
-            if (updateStock && (Number(current.stock || 0) !== item.stock || JSON.stringify(current.branchStock || {}) !== JSON.stringify(item.branchStock || {}))) {
+            if (updateStock && item.hasStockData && (Number(current.stock || 0) !== item.stock || JSON.stringify(current.branchStock || {}) !== JSON.stringify(item.branchStock || {}))) {
                 set.stock = item.stock;
                 set.branchStock = item.branchStock;
             }
-            if (updateDetails) {
+            if (updateDetails && item.hasDetailsData) {
                 if (item.name) set.name = item.name;
                 if (item.description) set.description = item.description;
                 if (item.category) set.category = item.category;
