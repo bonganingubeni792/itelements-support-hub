@@ -1460,7 +1460,13 @@ function supplierRecordToProduct(row, markupPercent) {
         .map(url => url.replace(/[)\]}]+$/, ''))
         .filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
     const description = String(get('description','details','specifications','shortdesc','shortdescription')).trim().slice(0, 10000);
-    const suppliedCategory = String(get('categories','categoriesalt','categorytree','categorytreealt','category','department','type')).split(/[|;>]/)[0].trim();
+    // Syntech FULL CSV provides a pipe-delimited categoriesalt hierarchy.
+    // Prefer it over the comma-separated display field and use the most specific leaf.
+    const categoryPathRaw = String(get('categoriesalt','categorytreealt','categories','categorytree','category','department','type')).trim();
+    const categoryPath = categoryPathRaw.split(/[|;>]/).map(part => part.trim()).filter(Boolean);
+    const suppliedCategory = (categoryPath[categoryPath.length - 1] || categoryPath[0] || '')
+        .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+        .slice(0, 80).trim();
     const text = `${name} ${sku} ${description}`.toLowerCase();
     const rules = [
         ['Graphics Cards', /graphics card|geforce|nvidia rtx|radeon rx|\bgpu\b/], ['Processors (CPU)', /processor|\bcpu\b|ryzen|intel core/],
@@ -1551,7 +1557,28 @@ function parseSupplierFeed(body, format, url) {
 
 app.get('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, res) => {
     try {
-        const feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
+        let feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
+        // Create a ready-to-configure CSV FULL profile from the saved UPDATE URL.
+        // The same private Syntech key is retained; only the documented feed selector changes.
+        const updateProfile = feeds.find(feed => feed.key === 'syntech') || feeds.find(feed => /csv\s*update/i.test(feed.name || ''));
+        const hasFullProfile = feeds.some(feed => feed.key === 'syntech-full');
+        if (updateProfile?.url && !hasFullProfile) {
+            try {
+                const fullUrl = new URL(updateProfile.url);
+                if (/syntech-csv-update/i.test(fullUrl.searchParams.get('feed') || '')) {
+                    fullUrl.searchParams.set('feed', 'syntech-csv-full');
+                    await SupplierFeedSetting.findOneAndUpdate({ key: 'syntech-full' }, { $setOnInsert: {
+                        key: 'syntech-full', name: 'Syntech CSV Full', supplier: updateProfile.supplier || 'Syntech',
+                        url: fullUrl.href, format: 'csv', markupPercent: Number(updateProfile.markupPercent ?? 35),
+                        updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true,
+                        createdAt: new Date(), updatedAt: new Date()
+                    } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+                    feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
+                }
+            } catch (profileError) {
+                console.warn('Could not initialise Syntech FULL feed profile:', profileError.message);
+            }
+        }
         const selectedId = String(req.query.feedId || '');
         const selected = feeds.find(feed => feed.key === selectedId) || feeds[0] || {
             key: 'syntech', name: 'Syntech CSV Update', supplier: 'Syntech', url: '', format: 'auto', markupPercent: 35,
