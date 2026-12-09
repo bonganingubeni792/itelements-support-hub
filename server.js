@@ -150,7 +150,6 @@ const SupplierFeedSyncRun = mongoose.model('SupplierFeedSyncRun', new mongoose.S
     createdAt: { type: Date, default: Date.now }
 }, { collection: 'supplierfeedsynclogs' }));
 const supplierFeedPreviews = new Map();
-const supplierFeedPreviewJobs = new Map();
 
 // Private customer carts: one MongoDB document per signed-in account.
 // Cart contents are never fetched by email supplied by the browser; the session
@@ -1491,7 +1490,7 @@ async function downloadSyntechFeed(url) {
     let current = validateSyntechFeedUrl(url);
     if (!current) throw new Error('Use a valid HTTPS Syntech feed URL (syntech.co.za or a Syntech subdomain).');
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 90000);
+    const timer = setTimeout(() => controller.abort(), 25000);
     const isPublicAddress = (address) => {
         const ip = String(address || '').toLowerCase();
         return !(ip === '::1' || ip === '0.0.0.0' || ip === '::' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:') || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('127.') || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || ip.startsWith('169.254.'));
@@ -1534,7 +1533,7 @@ async function downloadSyntechFeed(url) {
         }
         return Buffer.concat(chunks).toString('utf8');
     } catch (err) {
-        if (err.name === 'AbortError') throw new Error('Supplier feed timed out after 90 seconds.');
+        if (err.name === 'AbortError') throw new Error('Supplier feed timed out after 25 seconds.');
         throw err;
     } finally { clearTimeout(timer); }
 }
@@ -1562,37 +1561,22 @@ app.get('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, r
         // Create a ready-to-configure CSV FULL profile from the saved UPDATE URL.
         // The same private Syntech key is retained; only the documented feed selector changes.
         const updateProfile = feeds.find(feed => feed.key === 'syntech') || feeds.find(feed => /csv\s*update/i.test(feed.name || ''));
-        if (updateProfile?.url) {
+        const hasFullProfile = feeds.some(feed => feed.key === 'syntech-full');
+        if (updateProfile?.url && !hasFullProfile) {
             try {
                 const fullUrl = new URL(updateProfile.url);
-                const feedSelector = String(fullUrl.searchParams.get('feed') || '');
-                if (/syntech-csv-update/i.test(feedSelector)) {
+                if (/syntech-csv-update/i.test(fullUrl.searchParams.get('feed') || '')) {
                     fullUrl.searchParams.set('feed', 'syntech-csv-full');
-                    const existingFull = feeds.find(feed => feed.key === 'syntech-full');
-                    const existingFullUrl = String(existingFull?.url || '');
-                    const existingSelector = (() => { try { return new URL(existingFullUrl).searchParams.get('feed') || ''; } catch (_) { return ''; } })();
-                    // Repair an already-created FULL profile if it accidentally retained the UPDATE selector.
-                    if (!existingFull || !existingFullUrl || /syntech-csv-update/i.test(existingSelector)) {
-                        await SupplierFeedSetting.findOneAndUpdate({ key: 'syntech-full' }, {
-                            $set: {
-                                name: existingFull?.name || 'Syntech CSV Full',
-                                supplier: existingFull?.supplier || updateProfile.supplier || 'Syntech',
-                                url: fullUrl.href,
-                                format: 'csv',
-                                markupPercent: Number(existingFull?.markupPercent ?? updateProfile.markupPercent ?? 35),
-                                updatePrices: existingFull?.updatePrices !== false,
-                                updateStock: existingFull?.updateStock !== false,
-                                addNewProducts: true,
-                                updateDetails: true,
-                                updatedAt: new Date()
-                            },
-                            $setOnInsert: { key: 'syntech-full', createdAt: new Date() }
-                        }, { upsert: true, new: true, setDefaultsOnInsert: true });
-                        feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
-                    }
+                    await SupplierFeedSetting.findOneAndUpdate({ key: 'syntech-full' }, { $setOnInsert: {
+                        key: 'syntech-full', name: 'Syntech CSV Full', supplier: updateProfile.supplier || 'Syntech',
+                        url: fullUrl.href, format: 'csv', markupPercent: Number(updateProfile.markupPercent ?? 35),
+                        updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true,
+                        createdAt: new Date(), updatedAt: new Date()
+                    } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+                    feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
                 }
             } catch (profileError) {
-                console.warn('Could not initialise or repair Syntech FULL feed profile:', profileError.message);
+                console.warn('Could not initialise Syntech FULL feed profile:', profileError.message);
             }
         }
         const selectedId = String(req.query.feedId || '');
@@ -1632,17 +1616,24 @@ app.delete('/api/admin/store/supplier-feed/settings/:feedId', checkAdminAuth, as
         return res.json({ success: true, message: 'Supplier feed settings removed. Product catalogue data was not changed.' });
     } catch (err) { console.error('Supplier feed delete error:', err.message); return res.status(500).json({ success: false, message: 'Could not remove supplier feed settings.' }); }
 });
-async function buildSupplierFeedPreview(body) {
+app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, res) => {
     try {
-        const feedId = String(body?.feedId || 'syntech').trim().toLowerCase();
+        const feedId = String(req.body?.feedId || 'syntech').trim().toLowerCase();
         const settings = await SupplierFeedSetting.findOne({ key: feedId }).lean();
-        const url = String(body?.url || settings?.url || '').trim();
-        const format = ['auto','csv','xml','json'].includes(body?.format) ? body.format : (settings?.format || 'auto');
-        const markup = Number(body?.markupPercent ?? settings?.markupPercent ?? 35);
-        if (!Number.isFinite(markup) || markup < 0 || markup > 300) return res.status(400).json({ success: false, message: 'Markup must be between 0% and 300%.' });
-        const body = await downloadSyntechFeed(url);
-        const rows = parseSupplierFeed(body, format, url);
-        if (rows.length > 10000) return res.status(400).json({ success: false, message: 'Feed contains more than 10,000 products. Please use a smaller supplier feed.' });
+        const url = String(req.body?.url || settings?.url || '').trim();
+        const format = ['auto','csv','xml','json'].includes(req.body?.format) ? req.body.format : (settings?.format || 'auto');
+        const markup = Number(req.body?.markupPercent ?? settings?.markupPercent ?? 35);
+        if (!Number.isFinite(markup) || markup < 0 || markup > 300) {
+            throw new Error('Markup must be between 0% and 300%.');
+        }
+        // Keep the request options (`body`) separate from the downloaded feed bytes.
+        // A block-scoped `const body` here shadows the function argument and triggers
+        // "Cannot access 'body' before initialization" in the preview job.
+        const feedContent = await downloadSyntechFeed(url);
+        const rows = parseSupplierFeed(feedContent, format, url);
+        if (rows.length > 10000) {
+            throw new Error('Feed contains more than 10,000 products. Please use a smaller supplier feed.');
+        }
         const parsed = rows.map(row => supplierRecordToProduct(row, markup));
         const errors = parsed.filter(item => item.error);
         const valid = parsed.filter(item => !item.error && item.sku);
@@ -1658,10 +1649,10 @@ async function buildSupplierFeedPreview(body) {
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const seen = new Set(); const changes = [];
-        const allowAddNew = body?.addNewProducts !== false;
-        const allowPriceUpdates = body?.updatePrices !== false;
-        const allowStockUpdates = body?.updateStock !== false;
-        const allowDetailUpdates = body?.updateDetails === true;
+        const allowAddNew = req.body?.addNewProducts !== false;
+        const allowPriceUpdates = req.body?.updatePrices !== false;
+        const allowStockUpdates = req.body?.updateStock !== false;
+        const allowDetailUpdates = req.body?.updateDetails === true;
         let added = 0, priceChanged = 0, stockChanged = 0, detailsChanged = 0, unchanged = 0, skipped = errors.length;
         for (const item of uniqueValid) {
             const key = item.sku.toUpperCase();
@@ -1690,54 +1681,15 @@ async function buildSupplierFeedPreview(body) {
         }
         const token = randomUUID();
         const effectiveSettings = {
-            updatePrices: body?.updatePrices !== false,
-            updateStock: body?.updateStock !== false,
-            addNewProducts: body?.addNewProducts !== false,
-            updateDetails: body?.updateDetails === true
+            updatePrices: req.body?.updatePrices !== false,
+            updateStock: req.body?.updateStock !== false,
+            addNewProducts: req.body?.addNewProducts !== false,
+            updateDetails: req.body?.updateDetails === true
         };
-        supplierFeedPreviews.set(token, { createdAt: Date.now(), feedId, supplier: String(body?.supplier || settings?.supplier || 'Syntech').trim().slice(0,80), feedName: String(body?.name || settings?.name || 'Syntech Feed').trim().slice(0,80), url, markup, settings: effectiveSettings, records: uniqueValid, summary: { scanned: rows.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped: skipped + (valid.length - uniqueValid.length) } });
+        supplierFeedPreviews.set(token, { createdAt: Date.now(), feedId, supplier: String(req.body?.supplier || settings?.supplier || 'Syntech').trim().slice(0,80), feedName: String(req.body?.name || settings?.name || 'Syntech Feed').trim().slice(0,80), url, markup, settings: effectiveSettings, records: uniqueValid, summary: { scanned: rows.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped: skipped + (valid.length - uniqueValid.length) } });
         for (const [key, value] of supplierFeedPreviews) if (Date.now() - value.createdAt > 15 * 60 * 1000) supplierFeedPreviews.delete(key);
-        return { success: true, token, summary: { scanned: rows.length, valid: valid.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped }, sample: changes.slice(0, 60), message: 'Preview ready. No products have been changed yet.' };
-    } catch (err) {
-        console.error('Syntech feed preview job error:', err.stack || err.message);
-        throw err;
-    }
-}
-
-app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, res) => {
-    const jobId = randomUUID();
-    const body = { ...(req.body || {}) };
-    supplierFeedPreviewJobs.set(jobId, { status: 'processing', createdAt: Date.now(), result: null, message: 'Preview started.' });
-    // Return immediately so the browser/proxy does not time out while Syntech's CSV is downloaded and compared.
-    res.status(202).json({ success: true, pending: true, jobId, message: 'Supplier preview started.' });
-    setImmediate(async () => {
-        const job = supplierFeedPreviewJobs.get(jobId);
-        if (!job) return;
-        try {
-            const result = await buildSupplierFeedPreview(body);
-            job.status = 'ready';
-            job.result = result;
-            job.message = result.message || 'Preview ready.';
-            job.completedAt = Date.now();
-        } catch (err) {
-            job.status = 'failed';
-            job.message = err.message || 'Could not preview the supplier feed.';
-            job.completedAt = Date.now();
-        }
-        for (const [id, item] of supplierFeedPreviewJobs) {
-            if (Date.now() - item.createdAt > 20 * 60 * 1000) supplierFeedPreviewJobs.delete(id);
-        }
-    });
-});
-app.get('/api/admin/store/supplier-feed/preview/:jobId', checkAdminAuth, (req, res) => {
-    const jobId = String(req.params.jobId || '');
-    const job = supplierFeedPreviewJobs.get(jobId);
-    if (!job || Date.now() - job.createdAt > 20 * 60 * 1000) {
-        return res.status(404).json({ success: false, status: 'failed', message: 'Preview job not found or expired. Start a new preview.' });
-    }
-    if (job.status === 'ready') return res.json({ success: true, status: 'ready', result: job.result });
-    if (job.status === 'failed') return res.status(400).json({ success: false, status: 'failed', message: job.message });
-    return res.json({ success: true, status: 'processing', message: 'Supplier feed is being downloaded and compared.' });
+        return res.json({ success: true, token, summary: { scanned: rows.length, valid: valid.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped }, sample: changes.slice(0, 60), message: 'Preview ready. No products have been changed yet.' });
+    } catch (err) { console.error('Syntech feed preview error:', err.message); return res.status(400).json({ success: false, message: err.message || 'Could not preview the supplier feed.' }); }
 });
 app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res) => {
     const token = String(req.body?.token || '');
