@@ -1414,6 +1414,17 @@ function xmlFeedRows(xml) {
         return record;
     }).filter(row => Object.keys(row).length);
 }
+function supplierSkuLookupPatterns(records) {
+    // Match SKUs case-insensitively so a supplier's letter casing cannot
+    // make an existing catalogue item look like a brand-new product.
+    const unique = [...new Set((records || []).map(item => String(item.sku || '').trim()).filter(Boolean))];
+    return unique.map(sku => new RegExp(`^${sku.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+}
+function supplierFeedOption(body, savedSettings, key, defaultValue) {
+    if (body && Object.prototype.hasOwnProperty.call(body, key)) return body[key] !== false;
+    if (savedSettings && typeof savedSettings[key] === 'boolean') return savedSettings[key];
+    return defaultValue;
+}
 function supplierRecordToProduct(row, markupPercent) {
     const normalized = {};
     for (const [key, value] of Object.entries(row || {})) normalized[String(key).toLowerCase().replace(/[^a-z0-9]/g, '')] = value;
@@ -1645,14 +1656,14 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             feedSeen.add(key);
             uniqueValid.push(item);
         }
-        const existing = await StoreProduct.find({ sku: { $in: [...new Set(uniqueValid.map(p => p.sku))] } }).select('_id sku name category description imageUrl images price supplierRrp stock branchStock').lean();
+        const existing = await StoreProduct.find({ sku: { $in: supplierSkuLookupPatterns(uniqueValid) } }).select('_id sku name category description imageUrl images price supplierRrp stock branchStock').lean();
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const seen = new Set(); const changes = [];
-        const allowAddNew = req.body?.addNewProducts !== false;
-        const allowPriceUpdates = req.body?.updatePrices !== false;
-        const allowStockUpdates = req.body?.updateStock !== false;
-        const allowDetailUpdates = req.body?.updateDetails === true;
+        const allowAddNew = supplierFeedOption(req.body, settings, 'addNewProducts', true);
+        const allowPriceUpdates = supplierFeedOption(req.body, settings, 'updatePrices', true);
+        const allowStockUpdates = supplierFeedOption(req.body, settings, 'updateStock', true);
+        const allowDetailUpdates = supplierFeedOption(req.body, settings, 'updateDetails', false);
         let added = 0, priceChanged = 0, stockChanged = 0, detailsChanged = 0, unchanged = 0, skipped = errors.length;
         for (const item of uniqueValid) {
             const key = item.sku.toUpperCase();
@@ -1681,10 +1692,10 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
         }
         const token = randomUUID();
         const effectiveSettings = {
-            updatePrices: req.body?.updatePrices !== false,
-            updateStock: req.body?.updateStock !== false,
-            addNewProducts: req.body?.addNewProducts !== false,
-            updateDetails: req.body?.updateDetails === true
+            updatePrices: allowPriceUpdates,
+            updateStock: allowStockUpdates,
+            addNewProducts: allowAddNew,
+            updateDetails: allowDetailUpdates
         };
         supplierFeedPreviews.set(token, { createdAt: Date.now(), feedId, supplier: String(req.body?.supplier || settings?.supplier || 'Syntech').trim().slice(0,80), feedName: String(req.body?.name || settings?.name || 'Syntech Feed').trim().slice(0,80), url, markup, settings: effectiveSettings, records: uniqueValid, summary: { scanned: rows.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped: skipped + (valid.length - uniqueValid.length) } });
         for (const [key, value] of supplierFeedPreviews) if (Date.now() - value.createdAt > 15 * 60 * 1000) supplierFeedPreviews.delete(key);
@@ -1702,8 +1713,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
     const addNewProducts = settings.addNewProducts !== false;
     const updateDetails = settings.updateDetails === true;
     try {
-        const skus = [...new Set(preview.records.map(p => p.sku))];
-        const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name price supplierRrp stock').lean();
+        const existing = await StoreProduct.find({ sku: { $in: supplierSkuLookupPatterns(preview.records) } }).select('_id sku name price supplierRrp stock branchStock').lean();
         const bySku = new Map();
         for (const product of existing) { const key = String(product.sku || '').trim().toUpperCase(); if (!bySku.has(key)) bySku.set(key, []); bySku.get(key).push(product); }
         const operations = []; const inserts = []; let skipped = 0;
