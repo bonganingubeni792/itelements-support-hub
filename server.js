@@ -1486,24 +1486,81 @@ function supplierRecordToProduct(row, markupPercent) {
         .map(url => url.replace(/[)\]}]+$/, ''))
         .filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
     const description = String(get('description','details','specifications','shortdesc','shortdescription')).trim().slice(0, 10000);
-    // Syntech FULL CSV provides a pipe-delimited categoriesalt hierarchy.
-    // Prefer it over the comma-separated display field and use the most specific leaf.
+    // Assign every imported product to one of IT Elements' actual Shop by Department
+    // categories. Syntech's categories/categoriesalt describe its own taxonomy (for
+    // example 'Components|Motherboards|AMD motherboards'), so never save that raw
+    // supplier leaf as a store department. Use product identity/specifications instead.
+    const imageHints = images.map(value => {
+        try { return decodeURIComponent(String(value).split('?')[0].split('/').pop().replace(/[-_]+/g, ' ')); }
+        catch (_) { return String(value); }
+    }).join(' ');
+    const text = `${name} ${sku} ${imageHints}`.toLowerCase();
     const categoryPathRaw = String(get('categoriesalt','categorytreealt','categories','categorytree','category','department','type')).trim();
-    const categoryPath = categoryPathRaw.split(/[|;>]/).map(part => part.trim()).filter(Boolean);
-    const suppliedCategory = (categoryPath[categoryPath.length - 1] || categoryPath[0] || '')
-        .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
-        .slice(0, 80).trim();
-    const text = `${name} ${sku} ${description}`.toLowerCase();
-    const rules = [
-        ['Graphics Cards', /graphics card|geforce|nvidia rtx|radeon rx|\bgpu\b/], ['Processors (CPU)', /processor|\bcpu\b|ryzen|intel core/],
-        ['RAM & Memory', /\bram\b|memory module|ddr[2-5]/], ['SSD & NVMe Storage', /\bssd\b|nvme|solid state/], ['Hard Drives (HDD)', /hard drive|\bhdd\b/],
-        ['Laptops', /laptop|notebook/], ['Desktop PCs', /desktop|mini pc|workstation/], ['Monitors & Displays', /monitor|display|screen/],
-        ['Keyboards', /keyboard/], ['Mice & Gaming Mice', /mouse|\bmice\b/], ['Headsets & Audio', /headset|headphone|speaker|microphone/],
-        ['Networking & Wi-Fi', /router|network switch|wi-?fi adapter|access point/], ['Cables & Adapters', /cable|adapter|converter/],
-        ['Printers & Scanners', /printer|scanner/], ['UPS & Power Protection', /\bups\b|inverter|power station|surge protector/]
+    const categoryText = categoryPathRaw.replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").toLowerCase();
+    const has = (...terms) => terms.some(term => text.includes(term));
+    const departmentRules = [
+        ['UPS & Power Protection', () => /\bups\b/.test(text) || has('uninterruptible power','power station','portable power station','power generator','solar generator','power bank','inverter','surge protector','backup battery','extra battery','expansion battery')],
+        ['Gaming Laptops', () => has('gaming laptop','gaming notebook','rog laptop','tuf gaming laptop','legion laptop','predator laptop','nitro laptop','omen laptop')],
+        ['Laptops', () => (has('laptop','notebook computer','notebook pc','chromebook') && !has('laptop bag','laptop stand','laptop charger','notebook charger','notebook bag'))],
+        ['Gaming PCs', () => has('gaming pc','gaming desktop','gaming tower','gaming computer')],
+        ['Computers & Laptops', () => has('desktop pc','desktop computer','all-in-one pc','aio pc','mini pc','workstation','tower pc','small form factor pc','agent computer')],
+        ['Graphics Cards', () => has('graphics card','geforce','nvidia rtx','radeon rx','gpu','video card')],
+        ['Processors (CPU)', () => has('processor',' cpu','ryzen 3','ryzen 5','ryzen 7','ryzen 9','intel core','core i3','core i5','core i7','core i9','xeon')],
+        ['Motherboards', () => has('motherboard','mainboard','system board')],
+        ['RAM & Memory', () => /\bram\b/.test(text) || has('memory module','notebook memory','laptop memory','ddr2','ddr3','ddr4','ddr5','sodimm','so-dimm','udimm','dimm')],
+        ['SSD & NVMe Storage', () => has('nvme','ssd','solid state drive','m.2 drive')],
+        ['Hard Drives (HDD)', () => has('hard drive',' hdd',' sata drive','desktop drive','2.5-inch drive','3.5-inch drive')],
+        ['External Storage', () => has('external drive','portable drive','usb flash','flash drive','memory stick','sd card','micro sd')],
+        ['PC Cases', () => has('pc case','computer case','chassis')],
+        ['Power Supplies (PSU)', () => has('power supply','psu','atx power supply','sfx power supply')],
+        ['CPU Cooling & Fans', () => has('cpu cooler','cooling fan','case fan','liquid cooler','aio cooler','heatsink','heat sink')],
+        ['Controllers & Gamepads', () => has('controller','gamepad','game pad','joystick')],
+        ['Gaming Keyboards', () => has('gaming keyboard','mechanical gaming keyboard','rgb mechanical keyboard')],
+        ['Keyboards', () => has('keyboard')], ['Mice & Gaming Mice', () => has('mouse','mice')],
+        ['Headsets & Audio', () => has('headset','headphone','speaker','microphone','soundbar','earbud')],
+        ['Monitors & Displays', () => has('monitor','display','screen')],
+        ['Printers & Scanners', () => has('printer','scanner','multifunction')],
+        ['Networking & Wi-Fi', () => has('router','mesh wi-fi','mesh wifi','access point','network switch','wi-fi adapter','wifi adapter')],
+        ['Cables & Adapters', () => has('cable','converter','travel adapter','plug adapter')],
+        ['Docks & Hubs', () => has('dock','usb hub','type-c hub')],
+        ['Software & Security', () => has('antivirus','security software','software licence','software license')],
+        ['Operating Systems', () => has('windows 11','windows 10','operating system')],
+        ['Refurbished Computers', () => has('refurbished','renewed','reconditioned','pre-owned','used laptop','used desktop')],
+        ['Office Accessories', () => has('laptop stand','notebook stand','vesa mount','mounting bracket','laptop bag','notebook bag')]
     ];
-    const inferred = rules.find(([, regex]) => regex.test(text));
-    const category = (suppliedCategory && suppliedCategory.length <= 80 ? suppliedCategory : '') || inferred?.[0] || (name ? 'Other Accessories' : '');
+    // First classify from the product title/SKU. If that is not specific enough,
+    // use Syntech's category hierarchy as a set of hints, never as a raw store category.
+    let inferred = departmentRules.find(([, test]) => test());
+    if (!inferred && categoryText) {
+        const categoryHas = (...terms) => terms.some(term => categoryText.includes(term));
+        const categoryRules = [
+            ['Gaming Laptops', () => categoryHas('gaming notebook','gaming laptop')],
+            ['Laptops', () => categoryHas('notebooks','notebook','laptops')],
+            ['Graphics Cards', () => categoryHas('graphics cards','graphics card','vga cards')],
+            ['Processors (CPU)', () => categoryHas('processors','cpu')],
+            ['Motherboards', () => categoryHas('motherboards','motherboard')],
+            ['RAM & Memory', () => categoryHas('memory','ram')],
+            ['SSD & NVMe Storage', () => categoryHas('solid state drives','ssd','nvme')],
+            ['Hard Drives (HDD)', () => categoryHas('hard disk drives','hard drives','hdd')],
+            ['External Storage', () => categoryHas('usb flash','flash drives','memory cards','external storage')],
+            ['PC Cases', () => categoryHas('pc cases','computer cases')],
+            ['Power Supplies (PSU)', () => categoryHas('power supplies','psu')],
+            ['CPU Cooling & Fans', () => categoryHas('cpu coolers','cooling fans','case fans')],
+            ['Monitors & Displays', () => categoryHas('monitors','displays')],
+            ['Keyboards', () => categoryHas('keyboards')],
+            ['Mice & Gaming Mice', () => categoryHas('mice','mouse')],
+            ['Headsets & Audio', () => categoryHas('headsets','headphones','audio')],
+            ['Controllers & Gamepads', () => categoryHas('controllers','gamepads','joysticks')],
+            ['Networking & Wi-Fi', () => categoryHas('networking','routers','network switches','wireless')],
+            ['Printers & Scanners', () => categoryHas('printers','scanners')],
+            ['Software & Security', () => categoryHas('software','security')],
+            ['Operating Systems', () => categoryHas('operating systems')],
+            ['Computers & Laptops', () => categoryHas('agent computers','desktop computers','desktop pcs','mini pcs')],
+            ['Other Accessories', () => categoryHas('accessories','peripherals')]
+        ];
+        inferred = categoryRules.find(([, test]) => test());
+    }
+    const category = inferred?.[0] || (name ? 'Other Accessories' : '');
     return {
         name, sku, supplierCost: supplierPriceReference, supplierRrp,
         price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
@@ -1685,7 +1742,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
             if (!matches.length) {
                 if (allowAddNew && item.hasName) {
                     added++;
-                    changes.push({ sku: item.sku, name: item.name, action: 'add', supplierRrp: item.supplierRrp, newPrice: item.price, stock: item.hasStockData ? item.stock : 'Not supplied', reason: 'New SKU from a full feed; it will be added as a private draft.' });
+                    changes.push({ sku: item.sku, name: item.name, category: item.category, action: 'add', supplierRrp: item.supplierRrp, newPrice: item.price, stock: item.hasStockData ? item.stock : 'Not supplied', reason: 'New SKU from a full feed; it will be added as a private draft.' });
                 } else {
                     skipped++;
                     changes.push({ sku: item.sku, name: item.name || '—', action: 'skip', reason: 'This SKU is not in your catalogue and this update feed does not contain the product name/details. Use the FULL feed to add new products.' });
@@ -1699,7 +1756,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
             const stockDiff = allowStockUpdates && item.hasStockData && (Number(current.stock || 0) !== item.stock || branchDiff);
             const detailsDiff = allowDetailUpdates && item.hasDetailsData && ((item.name && String(current.name || '') !== item.name) || (item.description && String(current.description || '') !== item.description) || (item.category && String(current.category || '') !== item.category) || (item.imageUrl && String(current.imageUrl || '') !== item.imageUrl) || (item.images?.length && JSON.stringify(current.images || []) !== JSON.stringify(item.images)));
             if (priceDiff) priceChanged++; if (stockDiff) stockChanged++; if (detailsDiff) detailsChanged++;
-            if (priceDiff || stockDiff || detailsDiff) changes.push({ sku: item.sku, name: item.name || current.name, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.supplierRrp, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.hasStockData ? item.stock : undefined, priceDiff, stockDiff, detailsDiff, reason: 'Matched by SKU.' });
+            if (priceDiff || stockDiff || detailsDiff) changes.push({ sku: item.sku, name: item.name || current.name, category: item.category || current.category, action: 'update', oldPrice: Number(current.price || 0), supplierRrp: item.supplierRrp, newPrice: item.price, oldStock: Number(current.stock || 0), newStock: item.hasStockData ? item.stock : undefined, priceDiff, stockDiff, detailsDiff, reason: 'Matched by SKU.' });
             else unchanged++;
         }
         const token = randomUUID();
