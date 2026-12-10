@@ -4,10 +4,12 @@ const path = require('path');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const cors = require('cors');
+const multer = require('multer');
 const crypto = require('crypto');
 const dns = require('dns').promises;
 const { randomUUID } = crypto;
 const fs = require('fs');
+const os = require('os');
 const scryptAsync = require('util').promisify(crypto.scrypt);
 
 // Load .env for local development without requiring an extra package.
@@ -20,6 +22,22 @@ if (fs.existsSync(envPath)) {
         }
     }
 }
+
+
+const supplierUpload = multer({
+    storage: multer.diskStorage({
+        destination: (req, file, cb) => cb(null, os.tmpdir()),
+        filename: (req, file, cb) => cb(null, `ite-syntech-${crypto.randomUUID()}.csv`)
+    }),
+    limits: { fileSize: 25 * 1024 * 1024, files: 1 },
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname || '').toLowerCase();
+        if (ext !== '.csv' && file.mimetype !== 'text/csv' && file.mimetype !== 'application/vnd.ms-excel') {
+            return cb(new Error('Please upload a Syntech .CSV file.'));
+        }
+        cb(null, true);
+    }
+});
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1432,15 +1450,17 @@ function supplierRecordToProduct(row, markupPercent) {
     };
     const name = String(get('name','product','productname','title')).trim().slice(0, 120);
     const sku = String(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
-    const rawPrice = parseFeedNumber(get('price','sellingprice','regularprice','cost','unitprice'));
-    // Syntech's documented field is rrp_incl (RRP including VAT). Do not use dealer cost.
+    // Keep Syntech's supplier price only as reference metadata. It is NEVER the markup base.
+    const supplierPriceReference = parseFeedNumber(get('price','sellingprice','regularprice','cost','unitprice'));
+    // The selling price must be calculated from Syntech RRP including VAT (rrp_incl).
+    // Do not fall back to Syntech price, dealer cost, promo price, or recommended margin.
     const supplierRrp = parseFeedNumber(get('rrp_incl','rrpincl','rec','rrp','recommendedretailprice'));
     const currency = String(get('currency','currencycode')).trim().toUpperCase();
     if (currency && !['ZAR','R','RAND','RANDS'].includes(currency)) return { error: `Unsupported supplier currency ${currency}; only ZAR is accepted.` };
     if (!sku) return { error: 'A product row is missing its SKU.' };
     if (supplierRrp === null || supplierRrp <= 0) return { error: 'This SKU has no valid Syntech rrp_incl value. The row was skipped; dealer cost is never used as the markup base.' };
 
-    const sellingPrice = Math.round(supplierRrp * (1 + markupPercent / 100) * 100) / 100;
+    const sellingPrice = Math.round((supplierRrp * (1 + markupPercent / 100) + Number.EPSILON) * 100) / 100; // RRP + selected markup; default is 35%.
     const cpt = parseFeedNumber(get('cptstock','cpt','capetownstock','capetown'));
     const jhb = parseFeedNumber(get('jhbstock','jhb','johannesburgstock','johannesburg'));
     const dbn = parseFeedNumber(get('dbnstock','dbn','db','durbanstock','durban'));
@@ -1485,7 +1505,7 @@ function supplierRecordToProduct(row, markupPercent) {
     const inferred = rules.find(([, regex]) => regex.test(text));
     const category = (suppliedCategory && suppliedCategory.length <= 80 ? suppliedCategory : '') || inferred?.[0] || (name ? 'Other Accessories' : '');
     return {
-        name, sku, supplierCost: rawPrice, supplierRrp,
+        name, sku, supplierCost: supplierPriceReference, supplierRrp,
         price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
         category, description, imageUrl: images[0] || '', images,
         hasName: !!name, hasDetailsData: !!(name || description || suppliedCategory || images.length),
@@ -1564,31 +1584,25 @@ function parseSupplierFeed(body, format, url) {
 app.get('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, res) => {
     try {
         let feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
-        // Create a ready-to-configure CSV FULL profile from the saved UPDATE URL.
-        // The same private Syntech key is retained; only the documented feed selector changes.
-        const updateProfile = feeds.find(feed => feed.key === 'syntech') || feeds.find(feed => /csv\s*update/i.test(feed.name || ''));
-        const hasFullProfile = feeds.some(feed => feed.key === 'syntech-full');
-        if (updateProfile?.url && !hasFullProfile) {
-            try {
-                const fullUrl = new URL(updateProfile.url);
-                if (/syntech-csv-update/i.test(fullUrl.searchParams.get('feed') || '')) {
-                    fullUrl.searchParams.set('feed', 'syntech-csv-full');
-                    await SupplierFeedSetting.findOneAndUpdate({ key: 'syntech-full' }, { $setOnInsert: {
-                        key: 'syntech-full', name: 'Syntech CSV Full', supplier: updateProfile.supplier || 'Syntech',
-                        url: fullUrl.href, format: 'csv', markupPercent: Number(updateProfile.markupPercent ?? 35),
-                        updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true,
-                        createdAt: new Date(), updatedAt: new Date()
-                    } }, { upsert: true, new: true, setDefaultsOnInsert: true });
-                    feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
-                }
-            } catch (profileError) {
-                console.warn('Could not initialise Syntech FULL feed profile:', profileError.message);
-            }
+        // Direct-upload profiles: both Syntech CSV file types are available without storing feed URLs.
+        if (!feeds.some(feed => feed.key === 'syntech')) {
+            await SupplierFeedSetting.updateOne({ key: 'syntech' }, { $setOnInsert: {
+                key: 'syntech', name: 'Syntech CSV Update', supplier: 'Syntech', url: '', format: 'csv',
+                markupPercent: 35, updatePrices: true, updateStock: true, addNewProducts: false, updateDetails: false
+            } }, { upsert: true });
         }
+        if (!feeds.some(feed => feed.key === 'syntech-full')) {
+            await SupplierFeedSetting.updateOne({ key: 'syntech-full' }, { $setOnInsert: {
+                key: 'syntech-full', name: 'Syntech CSV Full', supplier: 'Syntech', url: '', format: 'csv',
+                markupPercent: 35, updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true
+            } }, { upsert: true });
+        }
+        feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
+        // The upload workflow does not depend on supplier URLs.
         const selectedId = String(req.query.feedId || '');
         const selected = feeds.find(feed => feed.key === selectedId) || feeds[0] || {
             key: 'syntech', name: 'Syntech CSV Update', supplier: 'Syntech', url: '', format: 'auto', markupPercent: 35,
-            updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: false
+            updatePrices: true, updateStock: true, addNewProducts: false, updateDetails: false
         };
         const latestRun = await SupplierFeedSyncRun.findOne({ $or: [{ feedId: selected.key }, ...(selected.key === 'syntech' ? [{ feedId: { $exists: false } }] : [])] }).sort({ createdAt: -1 }).lean();
         return res.json({ success: true, settings: selected, feeds, latestRun });
@@ -1622,12 +1636,13 @@ app.delete('/api/admin/store/supplier-feed/settings/:feedId', checkAdminAuth, as
         return res.json({ success: true, message: 'Supplier feed settings removed. Product catalogue data was not changed.' });
     } catch (err) { console.error('Supplier feed delete error:', err.message); return res.status(500).json({ success: false, message: 'Could not remove supplier feed settings.' }); }
 });
-app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, res) => {
+app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUpload.single('file'), async (req, res) => {
     try {
         const feedId = String(req.body?.feedId || 'syntech').trim().toLowerCase();
         const settings = await SupplierFeedSetting.findOne({ key: feedId }).lean();
-        const url = String(req.body?.url || settings?.url || '').trim();
-        const format = ['auto','csv','xml','json'].includes(req.body?.format) ? req.body.format : (settings?.format || 'auto');
+        if (!req.file) throw new Error('Choose a Syntech CSV FULL or UPDATE file first.');
+        const url = String(req.file.originalname || 'syntech-upload.csv');
+        const format = 'csv';
         const markup = Number(req.body?.markupPercent ?? settings?.markupPercent ?? 35);
         if (!Number.isFinite(markup) || markup < 0 || markup > 300) {
             throw new Error('Markup must be between 0% and 300%.');
@@ -1635,7 +1650,9 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
         // Keep the request options (`body`) separate from the downloaded feed bytes.
         // A block-scoped `const body` here shadows the function argument and triggers
         // "Cannot access 'body' before initialization" in the preview job.
-        const feedContent = await downloadSyntechFeed(url);
+        // The upload is written to disk (not kept in RAM as a multipart buffer).
+        // Syntech CSV files are parsed only after the upload has completed.
+        const feedContent = fs.readFileSync(req.file.path, 'utf8');
         const rows = parseSupplierFeed(feedContent, format, url);
         if (rows.length > 10000) {
             throw new Error('Feed contains more than 10,000 products. Please use a smaller supplier feed.');
@@ -1686,16 +1703,18 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, async (req, r
             else unchanged++;
         }
         const token = randomUUID();
+        const asBool = value => value === true || String(value).toLowerCase() === 'true' || value === 'on';
+        const isFullFeed = feedId === 'syntech-full';
         const effectiveSettings = {
-            updatePrices: req.body?.updatePrices !== false,
-            updateStock: req.body?.updateStock !== false,
-            addNewProducts: req.body?.addNewProducts !== false,
-            updateDetails: req.body?.updateDetails === true
+            updatePrices: req.body?.updatePrices === undefined ? true : asBool(req.body.updatePrices),
+            updateStock: req.body?.updateStock === undefined ? true : asBool(req.body.updateStock),
+            addNewProducts: isFullFeed && (req.body?.addNewProducts === undefined ? true : asBool(req.body.addNewProducts)),
+            updateDetails: isFullFeed && asBool(req.body?.updateDetails)
         };
         supplierFeedPreviews.set(token, { createdAt: Date.now(), feedId, supplier: String(req.body?.supplier || settings?.supplier || 'Syntech').trim().slice(0,80), feedName: String(req.body?.name || settings?.name || 'Syntech Feed').trim().slice(0,80), url, markup, settings: effectiveSettings, records: uniqueValid, summary: { scanned: rows.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped: skipped + (valid.length - uniqueValid.length) } });
         for (const [key, value] of supplierFeedPreviews) if (Date.now() - value.createdAt > 15 * 60 * 1000) supplierFeedPreviews.delete(key);
         return res.json({ success: true, token, summary: { scanned: rows.length, valid: valid.length, added, priceChanged, stockChanged, detailsChanged, unchanged, skipped }, sample: changes.slice(0, 60), message: 'Preview ready. No products have been changed yet.' });
-    } catch (err) { console.error('Syntech feed preview error:', err.message); return res.status(400).json({ success: false, message: err.message || 'Could not preview the supplier feed.' }); }
+    } catch (err) { console.error('Syntech file preview error:', err.message); return res.status(400).json({ success: false, message: err.message || 'Could not preview the supplier file.' }); } finally { if (req.file?.path) fs.promises.unlink(req.file.path).catch(() => {}); }
 });
 app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res) => {
     const token = String(req.body?.token || '');
@@ -1745,7 +1764,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
         for (let i = 0; i < operations.length; i += 500) { const result = await StoreProduct.bulkWrite(operations.slice(i, i + 500), { ordered: false }); updated += result.modifiedCount || 0; }
         for (let i = 0; i < inserts.length; i += 500) { const result = await StoreProduct.insertMany(inserts.slice(i, i + 500), { ordered: false }); added += result.length; }
         const summary = preview.summary;
-        const run = await SupplierFeedSyncRun.create({ feedId: preview.feedId || 'syntech', feedName: preview.feedName || 'Syntech Feed', supplier: preview.supplier || 'Syntech', sourceUrl: preview.url, markupPercent: preview.markup, scanned: summary.scanned, added, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, detailsChanged: updateDetails ? summary.detailsChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped });
+        const run = await SupplierFeedSyncRun.create({ feedId: preview.feedId || 'syntech', feedName: preview.feedName || 'Syntech Feed', supplier: preview.supplier || 'Syntech', sourceUrl: 'uploaded-file', markupPercent: preview.markup, scanned: summary.scanned, added, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, detailsChanged: updateDetails ? summary.detailsChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped });
         return res.json({ success: true, message: 'Syntech catalogue synchronisation completed. New products were added as drafts.', summary: { scanned: summary.scanned, added, updated, priceChanged: updatePrices ? summary.priceChanged : 0, stockChanged: updateStock ? summary.stockChanged : 0, detailsChanged: updateDetails ? summary.detailsChanged : 0, unchanged: summary.unchanged, skipped: summary.skipped + skipped }, run });
     } catch (err) { console.error('Syntech feed apply error:', err.message); return res.status(500).json({ success: false, message: 'Sync stopped before completion. Refresh the catalogue and check sync history before retrying.' }); }
 });
