@@ -599,6 +599,52 @@ body{background:linear-gradient(180deg,#f7f8fa 0%,#f3f5f8 100%)!important}
  .bulk-toolbar .btn{flex:1 1 calc(50% - 8px)!important}
  .catalogue-pager{gap:8px!important;flex-wrap:wrap!important}
 }
+
+/* Product editor opens as an overlay so the admin never loses their place in the catalogue. */
+#editor{display:none!important;scroll-margin-top:0!important}
+#editor.ite-editor-modal-open{display:block!important;position:fixed!important;z-index:1001!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;width:min(1120px,calc(100vw - 34px))!important;max-height:calc(100vh - 34px)!important;overflow-y:auto!important;margin:0!important;background:#fff!important;box-shadow:0 24px 80px rgba(0,0,0,.28)!important;border:1px solid #e1e5eb!important}
+body.ite-editor-modal-open{overflow:hidden!important}
+body.ite-editor-modal-open:before{content:"";position:fixed;inset:0;z-index:1000;background:rgba(13,17,24,.58);backdrop-filter:blur(3px)}
+#editor .panelhead{position:sticky;top:-1px;z-index:3;background:#fff;padding:4px 0 14px}
+#closeEditorBtn{white-space:nowrap}
+.admin-image-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
+.admin-image-gallery:empty{display:none}
+.admin-image-gallery figure{margin:0;min-width:0;padding:5px;border:1px solid #e5e8ed;border-radius:9px;background:#fff}
+.admin-image-gallery img{display:block;width:100%;height:78px;object-fit:contain;background:#f8f9fb;border-radius:5px}
+.admin-image-gallery figcaption{margin-top:4px;color:#737b87;font-size:9px;text-align:center;overflow-wrap:anywhere}
+@media(max-width:700px){#editor.ite-editor-modal-open{width:calc(100vw - 16px)!important;max-height:calc(100vh - 16px)!important;padding:13px!important}.admin-image-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+</style>
+
+
+<style id="ite-admin-product-gallery-and-rrp">
+#productList>.product>.thumb{
+ display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+ padding:5px!important;position:relative!important;min-width:0!important;
+}
+.product-admin-gallery{
+ display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));
+ grid-auto-columns:72px;gap:5px;width:100%;height:100%;min-width:0;
+ overflow-x:auto;overflow-y:hidden;align-content:center;scroll-snap-type:x proximity;
+ scrollbar-width:thin;
+}
+.product-admin-gallery img{
+ display:block!important;flex:none!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;object-fit:contain!important;
+ border:1px solid #edf0f3;border-radius:7px;background:#fff;padding:3px;scroll-snap-align:start;
+}
+.product-admin-gallery img.image-failed{opacity:.2}
+.product-admin-no-image{margin:auto;color:#969da7;font-size:10px}
+.product-admin-gallery-count{
+ position:absolute;right:7px;bottom:7px;padding:3px 6px;border-radius:20px;
+ background:#17191ecc;color:#fff;font-size:8px;font-weight:850;pointer-events:none;
+}
+.admin-rrp-line{margin-top:3px;color:#7b838e;font-size:9px;font-weight:650}
+.admin-rrp-line strong{color:#525b67;font-weight:800}
+.admin-rrp-line s{color:#9298a1}
+@media(max-width:720px){
+ .product-admin-gallery{grid-auto-columns:58px}
+}
 </style>
 
 </head><body><div class="app">
@@ -659,8 +705,8 @@ body{background:linear-gradient(180deg,#f7f8fa 0%,#f3f5f8 100%)!important}
 </div>
 <div id="productList" class="catalogue"><div class="empty">Loading your products...</div></div></section></div>
 
-<section class="panel" id="editor"><div class="panelhead"><div><h2 id="formTitle">Add new product</h2><p class="sub">Product details, image, pricing and availability</p></div><span class="eyebrow">PRODUCT EDITOR</span></div>
-<form id="productForm"><input type="hidden" id="productId"><div class="formlayout"><div><div class="field"><label for="name">Product name *</label><input id="name" maxlength="120" required placeholder="e.g. Kingston 1TB NVMe SSD"></div><div class="field"><label for="description">Product description</label><textarea id="description" maxlength="10000" placeholder="Add product details, specifications, compatibility and what's included..."></textarea></div></div><div><div class="field"><label>Product image preview</label><div class="imagebox" id="imagePreview">Paste an image URL below</div></div><div class="field"><label for="productImageFile">Choose image from your computer</label><input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><p class="hint">JPG, PNG, WebP or AVIF · maximum 5 MB. The uploaded image is attached to this product.</p></div><div class="field"><label for="imageUrl">Or use an image URL</label><input id="imageUrl" type="url" placeholder="https://..."></div><p class="hint" id="imageUploadStatus" aria-live="polite">You can upload a picture or paste an existing image URL.</p></div></div>
+<section class="panel" id="editor"><div class="panelhead"><div><h2 id="formTitle">Add new product</h2><p class="sub">Product details, image gallery, pricing and availability</p></div><div style="display:flex;align-items:center;gap:12px"><span class="eyebrow">PRODUCT EDITOR</span><button class="btn" type="button" id="closeEditorBtn" aria-label="Close product editor">✕ Close</button></div></div>
+<form id="productForm"><input type="hidden" id="productId"><div class="formlayout"><div><div class="field"><label for="name">Product name *</label><input id="name" maxlength="120" required placeholder="e.g. Kingston 1TB NVMe SSD"></div><div class="field"><label for="description">Product description</label><textarea id="description" maxlength="10000" placeholder="Add product details, specifications, compatibility and what's included..."></textarea></div></div><div><div class="field"><label>Product image preview</label><div class="imagebox" id="imagePreview">Paste an image URL below</div></div><div class="field"><label for="productImageFile">Choose image from your computer</label><input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><p class="hint">JPG, PNG, WebP or AVIF · maximum 5 MB. The uploaded image is attached to this product.</p></div><div class="field"><label for="imageUrl">Main product image URL</label><input id="imageUrl" type="url" placeholder="https://..."></div><div class="field"><label for="imagesList">All product gallery image URLs</label><textarea id="imagesList" rows="4" placeholder="Paste one image URL per line. The first image is the main product picture."></textarea><p class="hint">Keep every Syntech product picture here. Up to 20 images are saved per product.</p><div id="adminImageGallery" class="admin-image-gallery" aria-live="polite"></div></div><p class="hint" id="imageUploadStatus" aria-live="polite">You can upload a picture or paste image URLs for the full gallery.</p></div></div>
 <div class="two"><div class="field"><label for="sku">SKU / Product code</label><input id="sku" maxlength="60" placeholder="ITE-SSD-001"></div><div class="field"><label for="category">Category *</label><input id="category" list="categoryOptions" maxlength="80" required placeholder="Choose or type a category"><datalist id="categoryOptions"></datalist></div></div>
 <div class="two"><div class="field"><label for="productType">Store destination</label><select id="productType"><option value="normal">All Products</option><option value="sale">Sale Products</option></select><p class="hint">Choose which public store section this product belongs to.</p></div><div></div></div>
 <div class="two"><div class="field"><label for="price">Selling price (ZAR) *</label><input id="price" type="number" min="0" step="0.01" required placeholder="1299.00"></div><div class="field"><label for="compareAtPrice">Previous price (ZAR)</label><input id="compareAtPrice" type="number" min="0" step="0.01" placeholder="1499.00"></div></div>
@@ -831,7 +877,11 @@ const $=id=>document.getElementById(id);let products=[];let adminPage=1;const AD
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function notice(t,type=''){ $('message').innerHTML=t?`<div class="notice ${type}">${escapeHtml(t)}</div>`:''; }
 async function api(url,opts={}){const headers={...(opts.headers||{})};if(typeof FormData!=='undefined'&&opts.body instanceof FormData){delete headers['Content-Type'];delete headers['content-type'];}else if(!headers['Content-Type']&&!headers['content-type']){headers['Content-Type']='application/json';}const r=await fetch(url,{credentials:'same-origin',...opts,headers});if(r.redirected||r.status===401||r.status===403){location.href='/client/login';throw Error('Administrator sign-in required.');}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Request failed.');return d;}
-function reset(){ $('productForm').reset();$('productId').value='';$('stock').value=0;$('stockAvailability').value='out';$('productType').value='normal';$('formTitle').textContent='Add new product';$('saveBtn').textContent='Save product';$('imagePreview').textContent='Choose an image or paste a URL';$('imageUploadStatus').textContent='You can upload a picture or paste an existing image URL.';notice('');}
+function openEditor(){document.body.classList.add('ite-editor-modal-open');$('editor').classList.add('ite-editor-modal-open');$('closeEditorBtn')?.focus({preventScroll:true});}
+function closeEditor(){document.body.classList.remove('ite-editor-modal-open');$('editor').classList.remove('ite-editor-modal-open');}
+function reset(){ $('productForm').reset();$('productId').value='';$('stock').value=0;$('stockAvailability').value='out';$('productType').value='normal';$('formTitle').textContent='Add new product';$('saveBtn').textContent='Save product';$('imagePreview').textContent='Choose an image or paste a URL';$('imageUploadStatus').textContent='You can upload a picture or paste image URLs for the full gallery.';if($('imagesList'))$('imagesList').value='';renderAdminImageGallery();notice('');}
+function adminImageUrls(){const raw=[$('imageUrl')?.value||'',...String($('imagesList')?.value||'').split(/[\r\n,;|]+/)];const out=[];for(const value of raw){const url=String(value||'').trim();if(!url)continue;if(!(/^https?:\/\//i.test(url)||/^\/(?:assets\/)?uploads\/products\//i.test(url)))continue;if(!out.includes(url))out.push(url);if(out.length>=20)break;}return out;}
+function renderAdminImageGallery(){const host=$('adminImageGallery');if(!host)return;const urls=adminImageUrls();host.innerHTML=urls.map((url,index)=>`<figure><img src="${escapeHtml(url)}" alt="Product gallery image ${index+1}" loading="lazy" onerror="this.style.opacity='.2';this.alt='Image unavailable'"><figcaption>${index===0?'Main image':`Gallery image ${index+1}`}</figcaption></figure>`).join('');}
 async function uploadProductImage(file){
  if(!file)return '';
  if(!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type))throw Error('Choose a JPG, PNG, WebP or AVIF image.');
@@ -840,7 +890,7 @@ async function uploadProductImage(file){
  const result=await api('/api/admin/store/upload-image',{method:'POST',body:JSON.stringify({imageData:dataUrl})});
  return result.imageUrl;
 }
-function edit(p){$('productId').value=p._id;$('name').value=p.name||'';$('description').value=p.description||'';$('imageUrl').value=p.imageUrl||'';$('productImageFile').value='';$('imageUploadStatus').textContent=p.imageUrl?'Current product image loaded.':'No image uploaded yet.';$('sku').value=p.sku||'';$('category').value=p.category||'';$('productType').value=p.productType==='sale'?'sale':'normal';$('price').value=p.price??'';$('compareAtPrice').value=p.compareAtPrice||'';$('stock').value=p.stock??0;$('branchCpt').value=p.branchStock?.cpt??0;$('branchJhb').value=p.branchStock?.jhb??0;$('branchDbn').value=p.branchStock?.dbn??0;$('stockAvailability').value=Number(p.stock)>0?'in':'out';$('status').value=p.status||'draft';$('featured').checked=!!p.featured;$('formTitle').textContent='Edit product';$('saveBtn').textContent='Update product';preview();notice('');$('editor').scrollIntoView({behavior:'smooth'});}
+function edit(p){$('productId').value=p._id;$('name').value=p.name||'';$('description').value=p.description||'';$('imageUrl').value=p.imageUrl||'';$('imagesList').value=[...new Set([p.imageUrl,...(Array.isArray(p.images)?p.images:[])].filter(Boolean))].slice(0,20).join('\n');$('productImageFile').value='';$('imageUploadStatus').textContent=(p.images?.length||p.imageUrl)?`${new Set([p.imageUrl,...(Array.isArray(p.images)?p.images:[])].filter(Boolean)).size} product image(s) loaded.`:'No image uploaded yet.';$('sku').value=p.sku||'';$('category').value=p.category||'';$('productType').value=p.productType==='sale'?'sale':'normal';$('price').value=p.price??'';$('compareAtPrice').value=p.compareAtPrice||'';$('stock').value=p.stock??0;$('branchCpt').value=p.branchStock?.cpt??0;$('branchJhb').value=p.branchStock?.jhb??0;$('branchDbn').value=p.branchStock?.dbn??0;$('stockAvailability').value=Number(p.stock)>0?'in':'out';$('status').value=p.status||'draft';$('featured').checked=!!p.featured;$('formTitle').textContent='Edit product';$('saveBtn').textContent='Update product';preview();renderAdminImageGallery();notice('');openEditor();}
 ['branchCpt','branchJhb','branchDbn'].forEach(id=>$(id)?.addEventListener('input',()=>{
  const total=['branchCpt','branchJhb','branchDbn'].reduce((sum,key)=>sum+Math.max(0,Math.floor(Number($(key).value)||0)),0);
  $('stock').value=total;
@@ -853,8 +903,15 @@ $('stockAvailability').addEventListener('change',()=>{
 $('stock').addEventListener('input',()=>{
  $('stockAvailability').value=Number($('stock').value)>0?'in':'out';
 });
-function preview(){const u=$('imageUrl').value.trim(),box=$('imagePreview');box.replaceChildren();if(!u){box.textContent='Paste an image URL below';return;}const img=document.createElement('img');img.src=u;img.alt='Product preview';img.onerror=()=>{box.textContent='Image could not be loaded';};box.appendChild(img);}
+function preview(){const u=$('imageUrl').value.trim(),box=$('imagePreview');box.replaceChildren();if(!u){box.textContent='Paste an image URL below';renderAdminImageGallery();return;}const img=document.createElement('img');img.src=u;img.alt='Main product preview';img.onerror=()=>{box.textContent='Image could not be loaded';};box.appendChild(img);renderAdminImageGallery();}
 const IMPORT_CATEGORIES = ["Computers & Laptops", "Laptops", "Desktop PCs", "Gaming PCs", "Gaming Laptops", "Gaming Components", "Graphics Cards", "Processors (CPU)", "Motherboards", "RAM & Memory", "SSD & NVMe Storage", "Hard Drives (HDD)", "External Storage", "PC Cases", "Power Supplies (PSU)", "CPU Cooling & Fans", "Monitors & Displays", "Gaming Monitors", "Keyboards", "Gaming Keyboards", "Mice & Gaming Mice", "Headsets & Audio", "Controllers & Gamepads", "Webcams & Streaming", "Networking & Wi-Fi", "Routers & Mesh Wi-Fi", "Network Switches", "Cables & Adapters", "Docks & Hubs", "Printers & Scanners", "Printer Ink & Toner", "Software & Security", "Operating Systems", "Office Accessories", "UPS & Power Protection", "Refurbished Computers", "Special Offers", "Other Accessories"];
+
+
+function renderAdminProductGallery(p){
+ const urls=[...new Set([p.imageUrl,...(Array.isArray(p.images)?p.images:[])].map(x=>String(x||'').trim()).filter(Boolean))].slice(0,20);
+ if(!urls.length)return '<span class="product-admin-no-image">No images</span>';
+ return `<div class="product-admin-gallery" aria-label="${urls.length} product images">${urls.map((url,i)=>`<img src="${escapeHtml(url)}" alt="${escapeHtml(p.name||'Product')} image ${i+1}" loading="lazy" decoding="async" onerror="this.classList.add('image-failed')">`).join('')}</div><span class="product-admin-gallery-count">${urls.length} photo${urls.length===1?'':'s'}</span>`;
+}
 
 function render(){
  const q=$('search').value.trim().toLowerCase(),f=$('filter').value,price=$('priceFilter').value,sort=$('sortFilter').value;
@@ -887,11 +944,11 @@ function render(){
  $('adminPageLabel').textContent=`Page ${adminPage} of ${pages}`;$('adminPrev').disabled=adminPage<=1;$('adminNext').disabled=adminPage>=pages;
  $('productList').innerHTML=pageItems.length?pageItems.map(p=>`<article class="product">
  <label class="product-select"><input class="product-check" type="checkbox" value="${escapeHtml(p._id)}"> Select</label>
- <div class="thumb">${p.imageUrl?`<img src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy" decoding="async">`:'No image'}</div>
+ <div class="thumb">${renderAdminProductGallery(p)}</div>
  <div><div class="pname">${escapeHtml(p.name)}</div><div class="meta">${escapeHtml(p.category)}${p.sku?' · '+escapeHtml(p.sku):''}</div>
  <div class="stock-admin-line"><span class="stock-admin-state ${Number(p.stock)>0?'available':'unavailable'}">${Number(p.stock)>0?'IN STOCK':'OUT OF STOCK'}</span><strong>${Number(p.stock)||0} left</strong></div>
  <div class="stock-admin-edit"><label>Units left <input type="number" min="0" step="1" value="${Math.max(0,Number(p.stock)||0)}" data-stock-qty="${p._id}"></label><label>Availability <select data-stock-mode="${p._id}"><option value="in" ${Number(p.stock)>0?'selected':''}>In stock</option><option value="out" ${Number(p.stock)<=0?'selected':''}>Out of stock</option></select></label><button class="btn primary stock-save-one" type="button" data-save-stock="${p._id}">Save stock</button></div>
- <div class="price">${money(p.price)}${Number(p.compareAtPrice)>Number(p.price)?` <s style="color:#999;font-weight:500">${money(p.compareAtPrice)}</s>`:''}</div>
+ <div class="price">${money(p.price)}</div>${Number(p.supplierRrp)>0?`<div class="admin-rrp-line">Supplier RRP <strong>${money(p.supplierRrp)}</strong></div>`:'' }${Number(p.compareAtPrice)>Number(p.price)?`<div class="admin-rrp-line">Previous price <s>${money(p.compareAtPrice)}</s></div>`:'' }
  <span class="pill ${p.status==='draft'?'draft':''}">${p.status==='draft'?'DRAFT':'PUBLISHED'}</span>${p.featured?' <span class="pill">FEATURED</span>':''}</div>
  <div class="rowactions"><button class="btn" onclick="editProduct('${p._id}')">Edit</button><button class="btn softred" onclick="deleteProduct('${p._id}')">Delete</button></div></article>`).join(''):'<div class="empty">No products match these filters.</div>';
  $('selectAllProducts').checked=false;updateSelectedCount();
@@ -1076,7 +1133,7 @@ async function load(){try{const d=await api('/api/admin/store/products');product
 $('productImageFile').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
  $('imageUploadStatus').textContent='Uploading image…';
- try{const url=await uploadProductImage(file);$('imageUrl').value=url;$('imageUploadStatus').textContent='Image uploaded successfully. Save the product to attach it.';preview();}
+ try{const url=await uploadProductImage(file);$('imageUrl').value=url;$('imagesList').value=[...new Set([url,...String($('imagesList').value||'').split(/[\r\n,;|]+/).map(x=>x.trim()).filter(Boolean)])].slice(0,20).join('\n');$('imageUploadStatus').textContent='Image uploaded successfully. Save the product to attach it.';preview();}
  catch(err){$('imageUploadStatus').textContent=err.message;$('productImageFile').value='';}
 });
 $('productForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('productId').value;const save=$('saveBtn');save.disabled=true;
@@ -1084,8 +1141,8 @@ $('productForm').addEventListener('submit',async e=>{e.preventDefault();const id
   if($('productImageFile').files[0]){ $('imageUploadStatus').textContent='Uploading image…';$('imageUrl').value=await uploadProductImage($('productImageFile').files[0]); }
   if($('stockAvailability').value==='in'&&Number($('stock').value)<1)$('stock').value=1;
   if($('stockAvailability').value==='out')$('stock').value=0;
-  const body={name:$('name').value,description:$('description').value,imageUrl:$('imageUrl').value,sku:$('sku').value,category:$('category').value,productType:$('productType').value==='sale'?'sale':'normal',price:$('price').value,compareAtPrice:$('compareAtPrice').value,stock:$('stock').value,branchStock:{cpt:$('branchCpt').value,jhb:$('branchJhb').value,dbn:$('branchDbn').value},status:$('status').value,featured:$('featured').checked};
-  await api(id?'/api/admin/store/products/'+id:'/api/admin/store/products',{method:id?'PUT':'POST',body:JSON.stringify(body)});notice(id?'Product updated successfully.':'Product saved successfully.','ok');reset();await load();
+  const galleryImages=adminImageUrls();const body={name:$('name').value,description:$('description').value,imageUrl:galleryImages[0]||$('imageUrl').value,images:galleryImages,sku:$('sku').value,category:$('category').value,productType:$('productType').value==='sale'?'sale':'normal',price:$('price').value,compareAtPrice:$('compareAtPrice').value,stock:$('stock').value,branchStock:{cpt:$('branchCpt').value,jhb:$('branchJhb').value,dbn:$('branchDbn').value},status:$('status').value,featured:$('featured').checked};
+  await api(id?'/api/admin/store/products/'+id:'/api/admin/store/products',{method:id?'PUT':'POST',body:JSON.stringify(body)});notice(id?'Product updated successfully.':'Product saved successfully.','ok');reset();closeEditor();await load();
  }catch(err){notice(err.message,'error');}finally{save.disabled=false;}
 });
 
@@ -1654,7 +1711,7 @@ document.querySelectorAll('.department-card').forEach(btn=>btn.addEventListener(
  $('category').value=btn.dataset.category;$('editor').scrollIntoView({behavior:'smooth'});$('name').focus();
 }));
 
-$('newBtn').onclick=reset;$('resetBtn').onclick=reset;$('search').oninput=render;$('filter').onchange=render;$('refreshBtn').onclick=load;$('imageUrl').addEventListener('input',preview);load();loadOrders();
+$('newBtn').onclick=()=>{reset();openEditor();};$('resetBtn').onclick=reset;$('closeEditorBtn').onclick=closeEditor;document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('editor').classList.contains('ite-editor-modal-open'))closeEditor();});$('search').oninput=render;$('filter').onchange=render;$('refreshBtn').onclick=load;$('imageUrl').addEventListener('input',preview);$('imagesList')?.addEventListener('input',renderAdminImageGallery);load();loadOrders();
 </script>
 <script id="ite-bulk-click-controller">
 (function(){
