@@ -97,7 +97,7 @@
     if (/^cart(?:\s*\(|$)/i.test(String(node.textContent || '').trim())) node.remove();
   });
   actions.innerHTML = '';
-  var account = makeLink('/dashboard', 'My Account');
+  var account = makeLink('/client/login?next=%2Fdashboard', 'Log in');
   account.id = 'accountAction';
   account.className = 'ite-account-action';
   account.setAttribute('aria-label', 'Log in to your IT Elements account');
@@ -144,8 +144,8 @@
       var productCart = document.getElementById('openCartFromProduct');
       if (auth && auth.authenticated) {
         authEmailForCart = auth.email || '';
-        account.textContent = 'My Account'; account.href = '/dashboard';
-        account.setAttribute('aria-label', 'Open your IT Elements account');
+        account.textContent = 'Log out'; account.href = '/client/logout';
+        account.setAttribute('aria-label', 'Log out of your IT Elements account');
         if (accountNav) { accountNav.textContent = 'Account'; accountNav.href = '/dashboard'; accountNav.setAttribute('aria-label', 'Open your customer account'); }
         if (drawerAccount) { drawerAccount.textContent = 'My Account'; drawerAccount.href = '/dashboard'; }
         if (cartControl) cartControl.hidden = false;
