@@ -2452,7 +2452,14 @@ renderSyntechBrandStrip();
   }
   if(action==='search'){const input=document.getElementById('search');input?.scrollIntoView({behavior:'smooth',block:'center'});input?.focus({preventScroll:true});}
   if(action==='cart'){openStoreCart();}
-  if(action==='account'){const account=document.getElementById('accountAction');if(account)window.location.href=account.href||'/client/login';}
+  if(action==='account'){
+   // The bottom navigation's Account control must always open the customer
+   // dashboard; it must never reuse the header Log out action's URL.
+   fetch('/api/store/auth-status',{credentials:'same-origin',cache:'no-store'})
+    .then(r=>r.ok?r.json():Promise.reject(new Error('Auth status unavailable')))
+    .then(auth=>{window.location.href=auth&&auth.authenticated?'/dashboard':'/client/login?next=%2Fdashboard';})
+    .catch(()=>{window.location.href='/client/login?next=%2Fdashboard';});
+  }
  });
 })();
 </script>
