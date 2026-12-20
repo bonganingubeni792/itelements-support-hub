@@ -1452,7 +1452,7 @@ function xmlFeedRows(xml) {
         return record;
     }).filter(row => Object.keys(row).length);
 }
-function supplierRecordToProduct(row, markupPercent) {
+function supplierRecordToProduct(row, markupPercent, supplierId = 'syntech') {
     const normalized = {};
     for (const [key, value] of Object.entries(row || {})) normalized[String(key).toLowerCase().replace(/[^a-z0-9]/g, '')] = value;
     const get = (...keys) => {
@@ -1462,24 +1462,26 @@ function supplierRecordToProduct(row, markupPercent) {
         }
         return '';
     };
-    const name = String(get('name','product','productname','title')).trim().slice(0, 120);
-    const sku = String(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
-    // Keep Syntech's supplier price only as reference metadata. It is NEVER the markup base.
-    const supplierPriceReference = parseFeedNumber(get('price','sellingprice','regularprice','cost','unitprice'));
-    // The selling price must be calculated from Syntech RRP including VAT (rrp_incl).
-    // Do not fall back to Syntech price, dealer cost, promo price, or recommended margin.
-    const supplierRrp = parseFeedNumber(get('rrp_incl','rrpincl','rec','rrp','recommendedretailprice'));
+    const cleanFormula = value => String(value ?? '').trim().replace(/^=\s*"?/, '').replace(/"?$/, '');
+    const name = cleanFormula(get('name','product','productname','title')).trim().slice(0, 120);
+    const sku = cleanFormula(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
+    const isEsquire = supplierId === 'esquire';
+    // Esquire's supplied Price column is the markup base; Syntech uses VAT-inclusive RRP.
+    const supplierPriceReference = parseFeedNumber(cleanFormula(get('price','sellingprice','regularprice','cost','unitprice')));
+    const supplierRrp = isEsquire
+        ? supplierPriceReference
+        : parseFeedNumber(get('rrp_incl','rrpincl','rec','rrp','recommendedretailprice'));
     const currency = String(get('currency','currencycode')).trim().toUpperCase();
     if (currency && !['ZAR','R','RAND','RANDS'].includes(currency)) return { error: `Unsupported supplier currency ${currency}; only ZAR is accepted.` };
     if (!sku) return { error: 'A product row is missing its SKU.' };
-    if (supplierRrp === null || supplierRrp <= 0) return { error: 'This SKU has no valid Syntech rrp_incl value. The row was skipped; dealer cost is never used as the markup base.' };
+    if (supplierRrp === null || supplierRrp <= 0) return { error: isEsquire ? 'This Esquire SKU has no valid Price value.' : 'This SKU has no valid Syntech rrp_incl value. The row was skipped; dealer cost is never used as the markup base.' };
 
     const sellingPrice = Math.round((supplierRrp * (1 + markupPercent / 100) + Number.EPSILON) * 100) / 100; // RRP + selected markup; default is 35%.
-    const cpt = parseFeedNumber(get('cptstock','cpt','capetownstock','capetown'));
-    const jhb = parseFeedNumber(get('jhbstock','jhb','johannesburgstock','johannesburg'));
-    const dbn = parseFeedNumber(get('dbnstock','dbn','db','durbanstock','durban'));
+    const cpt = isEsquire ? null : parseFeedNumber(get('cptstock','cpt','capetownstock','capetown'));
+    const jhb = isEsquire ? null : parseFeedNumber(get('jhbstock','jhb','johannesburgstock','johannesburg'));
+    const dbn = isEsquire ? null : parseFeedNumber(get('dbnstock','dbn','db','durbanstock','durban'));
     const hasBranchStock = cpt !== null || jhb !== null || dbn !== null;
-    const stockRaw = parseFeedNumber(get('stock','quantity','inventory','qty'));
+    const stockRaw = parseFeedNumber(get('stock','quantity','inventory','qty','availableqty'));
     const hasStockData = hasBranchStock || stockRaw !== null;
     const branchStock = {
         cpt: Math.max(0, Math.floor(cpt || 0)),
@@ -1499,7 +1501,7 @@ function supplierRecordToProduct(row, markupPercent) {
     const images = [...new Set((imagesText.match(/https?:\/\/[^\s,;|"'<>]+/gi) || [])
         .map(url => url.replace(/[)\]}]+$/, ''))
         .filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
-    const description = String(get('description','details','specifications','shortdesc','shortdescription')).trim().slice(0, 10000);
+    const description = String(get('description','details','specifications','shortdesc','shortdescription','productsummary')).trim().slice(0, 10000);
     // Assign every imported product to one of IT Elements' actual Shop by Department
     // categories. Syntech's categories/categoriesalt describe its own taxonomy (for
     // example 'Components|Motherboards|AMD motherboards'), so never save that raw
@@ -1668,6 +1670,12 @@ app.get('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, r
                 markupPercent: 35, updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true
             } }, { upsert: true });
         }
+        if (!feeds.some(feed => feed.key === 'esquire')) {
+            await SupplierFeedSetting.updateOne({ key: 'esquire' }, { $setOnInsert: {
+                key: 'esquire', name: 'Esquire CSV Full', supplier: 'Esquire', url: '', format: 'csv',
+                markupPercent: 35, updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true
+            } }, { upsert: true });
+        }
         feeds = await SupplierFeedSetting.find().sort({ createdAt: 1 }).lean();
         // The upload workflow does not depend on supplier URLs.
         const selectedId = String(req.query.feedId || '');
@@ -1763,10 +1771,10 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
     try {
         const feedId = String(req.body?.feedId || 'syntech').trim().toLowerCase();
         const settings = await SupplierFeedSetting.findOne({ key: feedId }).lean();
-        if (!req.file) throw new Error('Choose a Syntech CSV FULL or UPDATE file first.');
+        if (!req.file) throw new Error('Choose the selected supplier CSV file first.');
         const markup = Number(req.body?.markupPercent ?? settings?.markupPercent ?? 35);
         if (!Number.isFinite(markup) || markup < 0 || markup > 300) throw new Error('Markup must be between 0% and 300%.');
-        const isFullFeed = feedId === 'syntech-full';
+        const isFullFeed = feedId === 'syntech-full' || feedId === 'esquire';
         const asBool = value => value === true || String(value).toLowerCase() === 'true' || value === 'on';
         const effectiveSettings = {
             updatePrices: req.body?.updatePrices === undefined ? true : asBool(req.body.updatePrices),
@@ -1833,7 +1841,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
         for await (const row of supplierCsvRecords(filePath)) {
             summary.scanned++;
             if (summary.scanned > 10000) throw new Error('Feed contains more than 10,000 products. Please use a smaller supplier feed.');
-            const item = supplierRecordToProduct(row, markup);
+            const item = supplierRecordToProduct(row, markup, feedId);
             if (item.error || !item.sku) { summary.skipped++; continue; }
             summary.valid++;
             const key = item.sku.toUpperCase();
@@ -1856,7 +1864,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
             await SupplierFeedPreviewItem.deleteMany({ token }).catch(() => {});
             await SupplierFeedPreview.deleteOne({ token }).catch(() => {});
         }
-        console.error('Syntech file preview error:', err.stack || err.message);
+        console.error('Supplier file preview error:', err.stack || err.message);
         return res.status(400).json({ success: false, message: err.message || 'Could not preview the supplier file.' });
     } finally {
         if (filePath) fs.promises.unlink(filePath).catch(() => {});
