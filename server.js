@@ -1909,7 +1909,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
                 if (!matches.length) {
                     if (!addNewProducts || !item.hasName) { skipped++; continue; }
                     inserts.push({
-                        name: item.name, sku: item.sku, supplier: preview.supplier || '', category: item.category || 'Other Accessories',
+                        name: item.name, sku: item.sku, supplier: preview.feedId === 'esquire' ? 'Esquire' : (preview.supplier || ''), category: item.category || 'Other Accessories',
                         description: item.description || '', price: item.price, supplierRrp: item.supplierRrp || 0,
                         compareAtPrice: 0, productType: 'normal', stock: item.hasStockData ? item.stock : 0,
                         branchStock: item.branchStock, status: 'draft', featured: false,
@@ -1917,7 +1917,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
                     });
                     continue;
                 }
-                const current = matches[0], set = { updatedAt: new Date(), supplier: preview.supplier || '' };
+                const current = matches[0], set = { updatedAt: new Date(), supplier: preview.feedId === 'esquire' ? 'Esquire' : (preview.supplier || '') };
                 if (updatePrices && item.hasRrp) {
                     if (Math.abs(Number(current.price || 0) - item.price) >= 0.01) set.price = item.price;
                     if (Math.abs(Number(current.supplierRrp || 0) - Number(item.supplierRrp || 0)) >= 0.01) set.supplierRrp = item.supplierRrp;
