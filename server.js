@@ -1471,6 +1471,10 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         }
         return '';
     };
+    // Declare the supplier category path before any descriptions or rules use it.
+    // This avoids a temporal-dead-zone ReferenceError during supplier preview.
+    const categoryPathRaw = String(get('categoriesalt','categorytreealt','categories','categorytree','category','department','type')).trim();
+    const categoryText = categoryPathRaw.replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").toLowerCase();
     const name = String(get('name','product','productname','title')).trim().slice(0, 120);
     const sku = String(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
     const isEsquire = feedId === 'esquire';
@@ -1521,8 +1525,6 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         catch (_) { return String(value); }
     }).join(' ');
     const text = `${name} ${sku} ${imageHints}`.toLowerCase();
-    const categoryPathRaw = String(get('categoriesalt','categorytreealt','categories','categorytree','category','department','type')).trim();
-    const categoryText = categoryPathRaw.replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").toLowerCase();
     const has = (...terms) => terms.some(term => text.includes(term));
     const departmentRules = [
         ['UPS & Power Protection', () => /\bups\b/.test(text) || has('uninterruptible power','power station','portable power station','power generator','solar generator','power bank','inverter','surge protector','backup battery','extra battery','expansion battery')],
