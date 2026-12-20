@@ -1511,7 +1511,7 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         .map(url => url.replace(/[)\]}]+$/, ''))
         .filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
     const descriptionText = String(get('description','details','specifications','shortdesc','shortdescription','productsummary')).trim();
-    const description = (descriptionText || (isEsquire ? `${name}${categoryText ? `\\n\\nCategory: ${String(get('category')).trim()}` : ''}. Contact IT Elements for further specifications and compatibility information.` : '')).slice(0, 10000);
+    const description = (descriptionText || (isEsquire ? `${name}${get('category') ? `\\n\\nCategory: ${String(get('category')).trim()}` : ''}. Contact IT Elements for further specifications and compatibility information.` : '')).slice(0, 10000);
     // Assign every imported product to one of IT Elements' actual Shop by Department
     // categories. Syntech's categories/categoriesalt describe its own taxonomy (for
     // example 'Components|Motherboards|AMD motherboards'), so never save that raw
