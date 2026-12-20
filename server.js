@@ -1586,36 +1586,65 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         ];
         inferred = categoryRules.find(([, test]) => test());
     }
-    // Esquire category names are much broader than IT Elements departments.
-    // Map their source taxonomy to the closest existing storefront department.
-    let esquireDepartment = '';
-    if (isEsquire) {
-        const c = categoryText;
-        const includesAny = (...terms) => terms.some(term => c.includes(term));
-        if (includesAny('laptop','notebook','mini pc','desktop systems','desktop pc','desktop computer','computer systems','all in one pc')) esquireDepartment = 'Computers & Laptops';
-        else if (includesAny('gaming console','gaming pc','gaming laptop','gaming mouse','gaming keyboard','gaming headset','gaming monitor','gaming accessories')) esquireDepartment = includesAny('gaming mouse') ? 'Mice & Gaming Mice' : includesAny('gaming keyboard') ? 'Gaming Keyboards' : includesAny('gaming headset') ? 'Headsets & Audio' : includesAny('gaming monitor') ? 'Gaming Monitors' : 'Gaming Components';
-        else if (includesAny('cpu-','processor','cpu heat sink')) esquireDepartment = includesAny('heat sink','fan') ? 'CPU Cooling & Fans' : 'Processors (CPU)';
-        else if (includesAny('motherboard')) esquireDepartment = 'Motherboards';
-        else if (includesAny('memory','ram','sd card','usb flash','flash drive')) esquireDepartment = 'External Storage';
-        else if (includesAny('hard disk (ssd)','solid state','nvme','ssd')) esquireDepartment = 'SSD & NVMe Storage';
-        else if (includesAny('hard disk','hard drive','hdd')) esquireDepartment = 'Hard Drives (HDD)';
-        else if (includesAny('ink cartridge','toner cartridge','ink and toner','printer cartridge','printer')) esquireDepartment = 'Printer Ink & Toner';
-        else if (includesAny('monitor','display','television','smart tv','tv accessories')) esquireDepartment = 'Monitors & Displays';
-        else if (includesAny('web camera','webcam')) esquireDepartment = 'Webcams & Streaming';
-        else if (includesAny('cctv','ip camera','security camera','surveillance')) esquireDepartment = 'Networking & Wi-Fi';
-        else if (includesAny('router','access point','network switch','networking','broadband')) esquireDepartment = 'Networking & Wi-Fi';
-        else if (includesAny('cable','hdmi','usb cable','sync & charge','adaptors','adapters','convertors','converter')) esquireDepartment = 'Cables & Adapters';
-        else if (includesAny('dock','hub','switches')) esquireDepartment = 'Docks & Hubs';
-        else if (includesAny('mouse','mice')) esquireDepartment = 'Mice & Gaming Mice';
-        else if (includesAny('keyboard')) esquireDepartment = 'Keyboards';
-        else if (includesAny('headphone','earphone','earplug','headset','speaker','soundbar','microphone','bluetooth hi-fi')) esquireDepartment = 'Headsets & Audio';
-        else if (includesAny('power bank','ups','inverter','solar','power protection','surge')) esquireDepartment = 'UPS & Power Protection';
-        else if (includesAny('software','antivirus','operating system')) esquireDepartment = 'Software & Security';
-        else if (includesAny('phone cover','ipad cover','tablet cover','phone case','tablet accessories','ipad accessories')) esquireDepartment = 'Other Accessories';
-        else if (includesAny('stationery','book','pen','pencil','folder','paper','eraser','school')) esquireDepartment = 'Office Accessories';
-        else esquireDepartment = 'Other Accessories';
-    }
-    const category = (isEsquire ? (esquireDepartment || inferred?.[0]) : inferred?.[0]) || (name ? 'Other Accessories' : '');
+    // Unified professional category classifier. It considers the supplier's
+    // category taxonomy first, then the product name/SKU as supporting evidence.
+    // This keeps products out of unrelated departments across both suppliers.
+    const categorySource = `${categoryText} ${text}`.toLowerCase();
+    const catHas = (...terms) => terms.some(term => categorySource.includes(term));
+    const professionalRules = [
+        ['Gaming Laptops', () => catHas('gaming laptop','gaming notebook','rog laptop','tuf gaming laptop','legion laptop','predator laptop','nitro laptop','omen laptop')],
+        ['Gaming PCs', () => catHas('gaming pc','gaming desktop','gaming tower','gaming computer')],
+        ['Gaming Monitors', () => catHas('gaming monitor')],
+        ['Gaming Keyboards', () => catHas('gaming keyboard','mechanical gaming keyboard','rgb mechanical keyboard')],
+        ['Gaming Components', () => catHas('gaming components','gaming accessories','gaming console','playstation','xbox','nintendo switch','gaming chair','gaming modifications','gaming combo kit')],
+        ['Graphics Cards', () => catHas('graphics card','geforce','nvidia rtx','radeon rx','gpu','video card','vga card')],
+        ['Processors (CPU)', () => catHas('processor','cpu-','ryzen 3','ryzen 5','ryzen 7','ryzen 9','intel core','core i3','core i5','core i7','core i9','xeon')],
+        ['Motherboards', () => catHas('motherboard','mainboard','system board')],
+        ['RAM & Memory', () => catHas('ram','memory module','notebook memory','laptop memory','ddr2','ddr3','ddr4','ddr5','sodimm','so-dimm','udimm','dimm')],
+        ['SSD & NVMe Storage', () => catHas('nvme','ssd','solid state drive','hard disk (ssd)','m.2 drive')],
+        ['Hard Drives (HDD)', () => catHas('hard disk drive','hard disk (hdd)','hard drive',' hdd','sata hard drive')],
+        ['External Storage', () => catHas('external drive','portable drive','usb flash','flash drive','memory stick','memory card','sd card','micro sd')],
+        ['PC Cases', () => catHas('pc case','computer case','chassis')],
+        ['Power Supplies (PSU)', () => catHas('power supply','psu','atx power supply','sfx power supply')],
+        ['CPU Cooling & Fans', () => catHas('cpu cooler','cpu heat sink','cooling fan','case fan','liquid cooler','aio cooler','heatsink','heat sink','thermal paste')],
+        ['Laptops', () => catHas('laptop','notebook computer','notebook pc','chromebook','notebooks') && !catHas('laptop bag','laptop stand','laptop charger','notebook charger','notebook bag','laptop battery')],
+        ['Computers & Laptops', () => catHas('desktop pc','desktop computer','desktop systems','all-in-one pc','aio pc','mini pc','workstation','tower pc','small form factor pc','agent computer','computer systems')],
+        ['Refurbished Computers', () => catHas('refurbished','renewed','reconditioned','pre-owned','used laptop','used desktop')],
+        ['TVs & Home Entertainment', () => catHas('television','smart tv','ultra hd tv','full hd tv','tv accessories','television bracket','home theatre','hi-fi system','blu-ray','dvd player','remote control','multimedia tv','decoder')],
+        ['Monitors & Displays', () => catHas('monitor','display','screen','projector','projector bracket')],
+        ['Cameras & Photography', () => catHas('digital camera','camera case','camera lens','photography','camera tripod','camera bag')],
+        ['Webcams & Streaming', () => catHas('web camera','webcam','streaming camera','ip dome camera','ip camera','capture card','streaming')],
+        ['CCTV & Security', () => catHas('cctv','ip camera','security camera','surveillance','dvr','nvr','alarm system','access control')],
+        ['Smart Home & Automation', () => catHas('smart home','home automation','smart plug','smart switch','door chime','smart sensor')],
+        ['Routers & Mesh Wi-Fi', () => catHas('router','mesh wi-fi','mesh wifi','broadband routers','lte router','4g router','5g router')],
+        ['Network Switches', () => catHas('network switch','ethernet switch','poe switch')],
+        ['Networking & Wi-Fi', () => catHas('networking','access point','wireless adapter','wi-fi adapter','wifi adapter','network adapter','network attached storage','nas','server cabinet','telephone equipment','telephones','server accessories','server (accessories)','server (cabinet accessories)','power over ethernet','poe','range extender','serial & parallel i/o card','modem','kvm extender','telephone equipment')],
+        ['Printers & Scanners', () => catHas('printer','scanner','multifunction printer','label printer')],
+        ['Printer Ink & Toner', () => catHas('ink cartridge','toner cartridge','ink and toner','printer cartridge','toner','printer ink')],
+        ['Keyboards', () => catHas('keyboard')],
+        ['Mice & Gaming Mice', () => catHas('mouse','mice')],
+        ['Headsets & Audio', () => catHas('headphone','earphone','earplug','headset','speaker','soundbar','microphone','bluetooth hi-fi','audio cable','radio','sound card')],
+        ['Controllers & Gamepads', () => catHas('controller','gamepad','game pad','joystick')],
+        ['Cables & Adapters', () => catHas('cable','hdmi','usb cable','sync & charge','adaptors','adapters','convertors','converter','connector','patch cord','charger','otg','card reader','vga extender','rgb extender','insulation tape','usb gadget')],
+        ['Docks & Hubs', () => catHas('dock','hub','hdmi switch','usb switch')],
+        ['Software & Security', () => catHas('software','antivirus','security suite','licence','license')],
+        ['Operating Systems', () => catHas('windows 11','windows 10','operating system')],
+        ['Mobile & Tablet Accessories', () => catHas('phone cover','phone covers','samsung s2 cover','samsung s3 cover','samsung s4 cover','samsung s6 cover','google nexus cover','samsung s4 mini cover','samsung s5 cover','samsung galaxy note cover','blackberry phone cover','phone case','mobile phone','cell phone','iphone','ipad','tablet cover','tablet case','tablet pc accessories','screen protector','phone holder','mobile accessories','tablet accessories','various phone accessories','smart watch','smartphone','selfie monopod')],
+        ['Bags & Carry Cases', () => catHas('laptop bag','notebook bag','carry case','carry bag','backpack','computer bag','tablet bag','briefcase')],
+        ['POS & Business Equipment', () => catHas('pos','point of sale','cash drawer','counterfeit detector','coin counter','coin sorter','barcode scanner')],
+        ['Office & Stationery', () => catHas('stationery','counter book','exercise book','manuscript book','note book','notebook','pen','pencil','folder','paper','eraser','stapler','staples','punches','clipboard','clip board','highlighter','maths set','filing sleeve','filing pocket','planning board','educational board','calculator','laminating','whiteboard','school','book cover','bookcovr','book label','book bag','chalk board','chalkboard','scissors','ruler','abacus','ring binder','file divider','drawing board','project board','writing pack','adhesive','glue stick','cd/dvd wallet','cd dvd wallet','cd / dvd case','cd dvd case','office supplies','office supply','desk organiser','desk organizer','magazine holder','dictionary','examination pad','drawing pin','file punch','laminator','tape - clear','tape measure')],
+        ['UPS & Power Protection', () => catHas('ups','uninterruptible power','power bank','power station','portable power station','inverter','solar panel','solar power','surge protector','surge suppressor','power distribution','backup battery','consumer batteries','alkaline batteries','zinc batteries','agm batteries','battery charger','lithium battery')],
+        ['Personal Care', () => catHas('hair clipper','hair trimmer','hair dryer','hair brush','hair straightener','hair oil','hair food','facial cleanser','hand sanitizer','sanitizer','shaver','electric toothbrush','massager','body massager','grooming','beauty appliance','lint remover','oxygen therapy','wrist support','health patches')],
+        ['Toys, Games & Hobbies', () => catHas('toy','puzzle','doll','lego','kids game','board game','fidget','craft kit','3d printer','3d printing')],
+        ['Tools & Test Equipment', () => catHas('toolkit','tool kit','test equipment','multimeter','soldering','crimping tool','measuring tool','workshop tool','pliers','ratchet spanner','screw driver','metal cutter','paint roller','bike repair','pest control','tape measure','tool set')],
+        ['Lighting & Electrical', () => catHas('led bulb','led light','led tube','led lighting','bulkhead light','electrical switch','flush switch','isolator switch','power socket','surface switch','electrical fitting','electrical accessories')],
+        ['Safety & Personal Protection', () => catHas('protective clothing','protective wear','protective eyewear','facial mask','safety mask','safety barrier','protective barrier','workwear','safety glove','safety glasses','nitrile glove','swimming vest')],
+        ['Party, Crafts & Gifts', () => catHas('birthday balloon','birthday candle','balloon kit','party supplies','craft glue','craft kit','clay','dough','wax crayon','colouring book','paint brush','oil pastel','oil colour','acrylic colour','silicone gun','gift wrap','gift bag','tweety','keyring','key ring','glitter glue','glue gun','water paint')],
+        ['Home, Garden & Outdoor', () => catHas('cleaning','mop','broom','microfibre cloth','microfiber cloth','pots & pans','cutlery','bread bin','bean bag','shoe rack','electric blanket','blanket','beach umbrella','camping chair','braai','hosepipe','garden','outdoor','waste bin','door mat','travel pillow','apron','plastic bag','rope','latch','padlock','gas stove','gas accessories','high pressure washer','carpet cleaner','clothing dryer','air fryer','kettle','microwave','fridge','freezer','washing machine','fan -','summer seasonal','heater','airconditioning','air conditioner','vacuum','coffee machine','coffee grinder','coffee maker','food mixer','multi food machine','milk frother','sandwich press','dessert maker','biltong maker','coffee accessory','garment steamer','washing line','pillow','dustbin','filtration system','reed diffuser','room spray','fragrance','blender','juicer','toaster','iron','humidifier','candle','kitchen','bathroom','home appliance','water jug','water bottle','wall clock','alarm clock','clock','bean bag','shoe rack','chair bag','utility lighter','electric frying pan','waffle','griddle','grill','grass trimmer','tables & chairs','baby bathing','travel pillow','car accessories','car kit','coffee mug','salt & pepper grinder','water heating','oven','hob','stove','chafing dish','discus padlock','latch','rope','gas accessory','storage box','disk box','cd/dvd case','cd dvd case','led lamp')],
+        ['Other Accessories', () => catHas('accessories','accessory')]
+    ];
+    const professionalCategory = professionalRules.find(([, test]) => test())?.[0] || '';
+    const category = professionalCategory || inferred?.[0] || (name ? 'Other Accessories' : '');
     return {
         name, sku, supplierCost: supplierPriceReference, supplierRrp,
         price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
