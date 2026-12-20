@@ -1456,10 +1456,18 @@ function xmlFeedRows(xml) {
 function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
     const normalized = {};
     for (const [key, value] of Object.entries(row || {})) normalized[String(key).toLowerCase().replace(/[^a-z0-9]/g, '')] = value;
+    const cleanFeedCell = value => {
+        let text = String(value ?? '').trim();
+        // Esquire exports some CSV cells as Excel formulas, for example ="SKU123".
+        const formula = text.match(/^=\s*"([\s\S]*)"$/);
+        if (formula) text = formula[1];
+        else text = text.replace(/^=\s*/, '').replace(/^"|"$/g, '');
+        return text.trim();
+    };
     const get = (...keys) => {
         for (const key of keys) {
             const value = normalized[key.toLowerCase().replace(/[^a-z0-9]/g, '')];
-            if (value !== undefined && String(value).trim() !== '') return value;
+            if (value !== undefined && cleanFeedCell(value) !== '') return cleanFeedCell(value);
         }
         return '';
     };
@@ -1592,8 +1600,9 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         else if (includesAny('hard disk (ssd)','solid state','nvme','ssd')) esquireDepartment = 'SSD & NVMe Storage';
         else if (includesAny('hard disk','hard drive','hdd')) esquireDepartment = 'Hard Drives (HDD)';
         else if (includesAny('ink cartridge','toner cartridge','ink and toner','printer cartridge','printer')) esquireDepartment = 'Printer Ink & Toner';
-        else if (includesAny('monitor','display')) esquireDepartment = 'Monitors & Displays';
+        else if (includesAny('monitor','display','television','smart tv','tv accessories')) esquireDepartment = 'Monitors & Displays';
         else if (includesAny('web camera','webcam')) esquireDepartment = 'Webcams & Streaming';
+        else if (includesAny('cctv','ip camera','security camera','surveillance')) esquireDepartment = 'Networking & Wi-Fi';
         else if (includesAny('router','access point','network switch','networking','broadband')) esquireDepartment = 'Networking & Wi-Fi';
         else if (includesAny('cable','hdmi','usb cable','sync & charge','adaptors','adapters','convertors','converter')) esquireDepartment = 'Cables & Adapters';
         else if (includesAny('dock','hub','switches')) esquireDepartment = 'Docks & Hubs';
@@ -1914,7 +1923,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
     const updatePrices = settings.updatePrices !== false;
     const updateStock = settings.updateStock !== false;
     const addNewProducts = settings.addNewProducts !== false;
-    const updateDetails = settings.updateDetails === true;
+    const updateDetails = preview.feedId === 'esquire' || settings.updateDetails === true;
     const isFullFeed = preview.feedId === 'syntech-full' || preview.feedId === 'esquire';
     let added = 0, updated = 0, skipped = 0;
     try {
@@ -1923,10 +1932,16 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
             if (!batch.length) return;
             const items = batch; batch = [];
             const skus = items.map(row => row.item.sku);
-            const existing = await StoreProduct.find({ sku: { $in: skus } }).select('_id sku name category price supplierRrp stock branchStock').lean();
+            // Match clean Esquire SKUs and legacy formula-wrapped SKUs from earlier imports.
+            const skuVariants = [...new Set(skus.flatMap(value => {
+                const clean = String(value || '').trim();
+                return [clean, `="${clean}"`, `=${clean}`];
+            }))];
+            const existing = await StoreProduct.find({ sku: { $in: skuVariants } }).select('_id sku name category price supplierRrp stock branchStock').lean();
+            const normaliseSku = value => String(value || '').trim().replace(/^=\s*"([\s\S]*)"$/, '$1').replace(/^=\s*/, '').replace(/^"|"$/g, '').trim().toUpperCase();
             const bySku = new Map();
             for (const product of existing) {
-                const key = String(product.sku || '').trim().toUpperCase();
+                const key = normaliseSku(product.sku);
                 if (!bySku.has(key)) bySku.set(key, []);
                 bySku.get(key).push(product);
             }
