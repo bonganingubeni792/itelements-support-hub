@@ -1303,7 +1303,7 @@ app.get('/api/store/products', async (req, res) => {
         res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
 
         const products = await StoreProduct.find({ status: 'active' })
-            .select('name sku category description price compareAtPrice supplierRrp stock branchStock imageUrl images status featured createdAt')
+            .select('name sku supplier category description price compareAtPrice supplierRrp stock branchStock imageUrl images status featured createdAt')
             .sort({ featured: -1, createdAt: -1 })
             .lean();
 
