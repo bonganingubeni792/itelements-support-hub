@@ -121,6 +121,7 @@ const StoreProduct = mongoose.model('StoreProduct', new mongoose.Schema({
     price: { type: Number, required: true, min: 0 },
     compareAtPrice: { type: Number, default: 0, min: 0 },
     supplierRrp: { type: Number, default: 0, min: 0 },
+    supplier: { type: String, default: '', trim: true, maxlength: 80 },
     productType: { type: String, enum: ['normal', 'sale'], default: 'normal' },
     stock: { type: Number, default: 0, min: 0 },
     branchStock: {
@@ -1387,7 +1388,7 @@ function validateSyntechFeedUrl(value) {
     return parsed;
 }
 function parseFeedNumber(value) {
-    let raw = String(value ?? '').trim().replace(/[R\s]/gi, '');
+    let raw = String(value ?? '').trim().replace(/^=\s*/, '').replace(/^['"]|['"]$/g, '').replace(/[R\s]/gi, '');
     if (!raw) return null;
     if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) raw = raw.replace(/,/g, '');
     else if (raw.includes(',') && !raw.includes('.')) raw = raw.replace(',', '.');
@@ -1452,7 +1453,7 @@ function xmlFeedRows(xml) {
         return record;
     }).filter(row => Object.keys(row).length);
 }
-function supplierRecordToProduct(row, markupPercent, supplierId = 'syntech') {
+function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
     const normalized = {};
     for (const [key, value] of Object.entries(row || {})) normalized[String(key).toLowerCase().replace(/[^a-z0-9]/g, '')] = value;
     const get = (...keys) => {
@@ -1462,12 +1463,12 @@ function supplierRecordToProduct(row, markupPercent, supplierId = 'syntech') {
         }
         return '';
     };
-    const cleanFormula = value => String(value ?? '').trim().replace(/^=\s*"?/, '').replace(/"?$/, '');
-    const name = cleanFormula(get('name','product','productname','title')).trim().slice(0, 120);
-    const sku = cleanFormula(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
-    const isEsquire = supplierId === 'esquire';
-    // Esquire's supplied Price column is the markup base; Syntech uses VAT-inclusive RRP.
-    const supplierPriceReference = parseFeedNumber(cleanFormula(get('price','sellingprice','regularprice','cost','unitprice')));
+    const name = String(get('name','product','productname','title')).trim().slice(0, 120);
+    const sku = String(get('sku','productcode','code','itemcode')).trim().slice(0, 60);
+    const isEsquire = feedId === 'esquire';
+    // Esquire's DataFeed supplies its supplier price in the Price column.
+    // Syntech must continue using rrp_incl only, never dealer cost.
+    const supplierPriceReference = parseFeedNumber(get('price','sellingprice','regularprice','cost','unitprice'));
     const supplierRrp = isEsquire
         ? supplierPriceReference
         : parseFeedNumber(get('rrp_incl','rrpincl','rec','rrp','recommendedretailprice'));
@@ -1494,7 +1495,7 @@ function supplierRecordToProduct(row, markupPercent, supplierId = 'syntech') {
 
     // Syntech full CSV uses headers with spaces; normalization above handles these aliases.
     const imagesText = [
-        get('featured_image','featuredimage','featuredimageurl','mainimage','image','imageurl'),
+        get('featured_image','featuredimage','featuredimageurl','mainimage','image','imageurl','image'),
         get('additional_images','additionalimages','extraimages','galleryimages'),
         get('all_images','allimages','allimage','images')
     ].join(' ');
@@ -1576,7 +1577,7 @@ function supplierRecordToProduct(row, markupPercent, supplierId = 'syntech') {
         ];
         inferred = categoryRules.find(([, test]) => test());
     }
-    const category = inferred?.[0] || (name ? 'Other Accessories' : '');
+    const category = (isEsquire && suppliedCategory ? (categoryRules.find(([, test]) => test())?.[0] || 'Other Accessories') : inferred?.[0]) || (name ? 'Other Accessories' : '');
     return {
         name, sku, supplierCost: supplierPriceReference, supplierRrp,
         price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
@@ -1672,7 +1673,7 @@ app.get('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, r
         }
         if (!feeds.some(feed => feed.key === 'esquire')) {
             await SupplierFeedSetting.updateOne({ key: 'esquire' }, { $setOnInsert: {
-                key: 'esquire', name: 'Esquire CSV Full', supplier: 'Esquire', url: '', format: 'csv',
+                key: 'esquire', name: 'Esquire CSV Import', supplier: 'Esquire', url: '', format: 'csv',
                 markupPercent: 35, updatePrices: true, updateStock: true, addNewProducts: true, updateDetails: true
             } }, { upsert: true });
         }
@@ -1759,7 +1760,13 @@ async function* supplierCsvRecords(filePath) {
             continue;
         }
         const record = {};
-        for (let i = 0; i < headers.length; i++) record[headers[i]] = values[i] === undefined ? '' : values[i];
+        const isEsquireShape = headers.map(value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '')).includes('productname')
+            && headers.map(value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '')).includes('image');
+        const imageIndex = isEsquireShape ? headers.findIndex(value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '') === 'image') : -1;
+        for (let i = 0; i < headers.length; i++) {
+            if (isEsquireShape && i === imageIndex && values.length > headers.length) record[headers[i]] = values.slice(i).join(',');
+            else record[headers[i]] = values[i] === undefined ? '' : values[i];
+        }
         yield record;
     }
     if (!headers) throw new Error('The uploaded CSV is empty or has no header row.');
@@ -1771,7 +1778,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
     try {
         const feedId = String(req.body?.feedId || 'syntech').trim().toLowerCase();
         const settings = await SupplierFeedSetting.findOne({ key: feedId }).lean();
-        if (!req.file) throw new Error('Choose the selected supplier CSV file first.');
+        if (!req.file) throw new Error('Choose a Syntech CSV FULL or UPDATE file first.');
         const markup = Number(req.body?.markupPercent ?? settings?.markupPercent ?? 35);
         if (!Number.isFinite(markup) || markup < 0 || markup > 300) throw new Error('Markup must be between 0% and 300%.');
         const isFullFeed = feedId === 'syntech-full' || feedId === 'esquire';
@@ -1864,7 +1871,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
             await SupplierFeedPreviewItem.deleteMany({ token }).catch(() => {});
             await SupplierFeedPreview.deleteOne({ token }).catch(() => {});
         }
-        console.error('Supplier file preview error:', err.stack || err.message);
+        console.error('Syntech file preview error:', err.stack || err.message);
         return res.status(400).json({ success: false, message: err.message || 'Could not preview the supplier file.' });
     } finally {
         if (filePath) fs.promises.unlink(filePath).catch(() => {});
@@ -1879,7 +1886,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
     const updateStock = settings.updateStock !== false;
     const addNewProducts = settings.addNewProducts !== false;
     const updateDetails = settings.updateDetails === true;
-    const isFullFeed = preview.feedId === 'syntech-full';
+    const isFullFeed = preview.feedId === 'syntech-full' || preview.feedId === 'esquire';
     let added = 0, updated = 0, skipped = 0;
     try {
         let batch = [];
@@ -1902,7 +1909,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
                 if (!matches.length) {
                     if (!addNewProducts || !item.hasName) { skipped++; continue; }
                     inserts.push({
-                        name: item.name, sku: item.sku, category: item.category || 'Other Accessories',
+                        name: item.name, sku: item.sku, supplier: preview.supplier || '', category: item.category || 'Other Accessories',
                         description: item.description || '', price: item.price, supplierRrp: item.supplierRrp || 0,
                         compareAtPrice: 0, productType: 'normal', stock: item.hasStockData ? item.stock : 0,
                         branchStock: item.branchStock, status: 'draft', featured: false,
@@ -1910,7 +1917,7 @@ app.post('/api/admin/store/supplier-feed/apply', checkAdminAuth, async (req, res
                     });
                     continue;
                 }
-                const current = matches[0], set = { updatedAt: new Date() };
+                const current = matches[0], set = { updatedAt: new Date(), supplier: preview.supplier || '' };
                 if (updatePrices && item.hasRrp) {
                     if (Math.abs(Number(current.price || 0) - item.price) >= 0.01) set.price = item.price;
                     if (Math.abs(Number(current.supplierRrp || 0) - Number(item.supplierRrp || 0)) >= 0.01) set.supplierRrp = item.supplierRrp;
