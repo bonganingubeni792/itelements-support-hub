@@ -1502,7 +1502,8 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
     const images = [...new Set((imagesText.match(/https?:\/\/[^\s,;|"'<>]+/gi) || [])
         .map(url => url.replace(/[)\]}]+$/, ''))
         .filter(url => { try { return ['http:','https:'].includes(new URL(url).protocol); } catch (_) { return false; } }))].slice(0, 20);
-    const description = String(get('description','details','specifications','shortdesc','shortdescription','productsummary')).trim().slice(0, 10000);
+    const descriptionText = String(get('description','details','specifications','shortdesc','shortdescription','productsummary')).trim();
+    const description = (descriptionText || (isEsquire ? `${name}${categoryText ? `\\n\\nCategory: ${String(get('category')).trim()}` : ''}. Contact IT Elements for further specifications and compatibility information.` : '')).slice(0, 10000);
     // Assign every imported product to one of IT Elements' actual Shop by Department
     // categories. Syntech's categories/categoriesalt describe its own taxonomy (for
     // example 'Components|Motherboards|AMD motherboards'), so never save that raw
@@ -1577,7 +1578,35 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         ];
         inferred = categoryRules.find(([, test]) => test());
     }
-    const category = (isEsquire && suppliedCategory ? (categoryRules.find(([, test]) => test())?.[0] || 'Other Accessories') : inferred?.[0]) || (name ? 'Other Accessories' : '');
+    // Esquire category names are much broader than IT Elements departments.
+    // Map their source taxonomy to the closest existing storefront department.
+    let esquireDepartment = '';
+    if (isEsquire) {
+        const c = categoryText;
+        const includesAny = (...terms) => terms.some(term => c.includes(term));
+        if (includesAny('laptop','notebook','mini pc','desktop systems','desktop pc','desktop computer','computer systems','all in one pc')) esquireDepartment = 'Computers & Laptops';
+        else if (includesAny('gaming console','gaming pc','gaming laptop','gaming mouse','gaming keyboard','gaming headset','gaming monitor','gaming accessories')) esquireDepartment = includesAny('gaming mouse') ? 'Mice & Gaming Mice' : includesAny('gaming keyboard') ? 'Gaming Keyboards' : includesAny('gaming headset') ? 'Headsets & Audio' : includesAny('gaming monitor') ? 'Gaming Monitors' : 'Gaming Components';
+        else if (includesAny('cpu-','processor','cpu heat sink')) esquireDepartment = includesAny('heat sink','fan') ? 'CPU Cooling & Fans' : 'Processors (CPU)';
+        else if (includesAny('motherboard')) esquireDepartment = 'Motherboards';
+        else if (includesAny('memory','ram','sd card','usb flash','flash drive')) esquireDepartment = 'External Storage';
+        else if (includesAny('hard disk (ssd)','solid state','nvme','ssd')) esquireDepartment = 'SSD & NVMe Storage';
+        else if (includesAny('hard disk','hard drive','hdd')) esquireDepartment = 'Hard Drives (HDD)';
+        else if (includesAny('ink cartridge','toner cartridge','ink and toner','printer cartridge','printer')) esquireDepartment = 'Printer Ink & Toner';
+        else if (includesAny('monitor','display')) esquireDepartment = 'Monitors & Displays';
+        else if (includesAny('web camera','webcam')) esquireDepartment = 'Webcams & Streaming';
+        else if (includesAny('router','access point','network switch','networking','broadband')) esquireDepartment = 'Networking & Wi-Fi';
+        else if (includesAny('cable','hdmi','usb cable','sync & charge','adaptors','adapters','convertors','converter')) esquireDepartment = 'Cables & Adapters';
+        else if (includesAny('dock','hub','switches')) esquireDepartment = 'Docks & Hubs';
+        else if (includesAny('mouse','mice')) esquireDepartment = 'Mice & Gaming Mice';
+        else if (includesAny('keyboard')) esquireDepartment = 'Keyboards';
+        else if (includesAny('headphone','earphone','earplug','headset','speaker','soundbar','microphone','bluetooth hi-fi')) esquireDepartment = 'Headsets & Audio';
+        else if (includesAny('power bank','ups','inverter','solar','power protection','surge')) esquireDepartment = 'UPS & Power Protection';
+        else if (includesAny('software','antivirus','operating system')) esquireDepartment = 'Software & Security';
+        else if (includesAny('phone cover','ipad cover','tablet cover','phone case','tablet accessories','ipad accessories')) esquireDepartment = 'Other Accessories';
+        else if (includesAny('stationery','book','pen','pencil','folder','paper','eraser','school')) esquireDepartment = 'Office Accessories';
+        else esquireDepartment = 'Other Accessories';
+    }
+    const category = (isEsquire ? (esquireDepartment || inferred?.[0]) : inferred?.[0]) || (name ? 'Other Accessories' : '');
     return {
         name, sku, supplierCost: supplierPriceReference, supplierRrp,
         price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
@@ -1787,7 +1816,7 @@ app.post('/api/admin/store/supplier-feed/preview', checkAdminAuth, supplierUploa
             updatePrices: req.body?.updatePrices === undefined ? true : asBool(req.body.updatePrices),
             updateStock: req.body?.updateStock === undefined ? true : asBool(req.body.updateStock),
             addNewProducts: isFullFeed && (req.body?.addNewProducts === undefined ? true : asBool(req.body.addNewProducts)),
-            updateDetails: isFullFeed && asBool(req.body?.updateDetails)
+            updateDetails: isFullFeed && (feedId === 'esquire' || asBool(req.body?.updateDetails))
         };
         token = randomUUID();
         const summary = { scanned: 0, valid: 0, added: 0, priceChanged: 0, stockChanged: 0, detailsChanged: 0, unchanged: 0, skipped: 0 };
