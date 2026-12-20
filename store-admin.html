@@ -196,6 +196,30 @@ body:has(.ite-store-sidebar) [class*="whatsapp"],
 body:has(.ite-store-sidebar) [id*="whatsapp"] {
   display:none !important;
 }
+
+.department-audit{margin:16px 0 18px;padding:16px;border:1px solid #e4e8ee;border-radius:14px;background:#fff}
+.department-audit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.department-audit-head strong{display:block;font-size:14px;font-weight:900;color:#1d2430}
+.department-audit-head small{display:block;max-width:760px;margin-top:5px;color:#707988;font-size:11px;line-height:1.5}
+.department-audit-status{margin-top:12px;padding:10px 12px;border-radius:9px;background:#f5f7fa;color:#4d5969;font-size:11px}
+.department-audit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
+.department-audit-card{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1px solid #e5e8ed;border-radius:11px;background:#fff;min-width:0}
+.department-audit-card>img,.department-no-image{width:100px;height:100px;object-fit:contain;border:1px solid #edf0f3;border-radius:8px;background:#fff}
+.department-no-image{display:grid;place-items:center;color:#9299a4;font-size:10px}
+.department-audit-info{min-width:0}
+.department-audit-info strong{display:block;color:#202632;font-size:12px;line-height:1.4}
+.department-audit-info small{display:block;margin-top:4px;color:#78818e;font-size:10px}
+.department-audit-info select{width:100%;margin-top:8px;padding:8px;border:1px solid #d9dfe7;border-radius:8px;background:#fff;font-size:11px}
+.department-audit-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:#596575;font-size:11px}
+@media(max-width:760px){.department-audit-grid{grid-template-columns:1fr}.department-audit-card{grid-template-columns:76px minmax(0,1fr)}.department-audit-card>img,.department-no-image{width:76px;height:76px}}
+
+
+.supplier-feed-library{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(180px,1fr) auto auto;gap:10px;align-items:end;margin:0 0 16px;padding:13px;border:1px solid #eceef2;border-radius:11px;background:#fff}.supplier-feed-library label{display:block;margin-bottom:6px;font-size:10px;font-weight:850;color:#5e6570}.supplier-feed-library select,.supplier-feed-library input{width:100%;min-width:0;padding:11px;border:1px solid #dfe2e8;border-radius:8px;background:#fff;font-size:11px}.supplier-sync-danger{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding:14px 16px;border:1px solid #f0caca;border-radius:11px;background:#fff7f7}.supplier-sync-danger strong{display:block;color:#9d0000;font-size:12px}.supplier-sync-danger p{margin:4px 0 0;color:#7b818b;font-size:10px}.supplier-sync-danger .btn{border-color:#d00000;background:#d00000;color:#fff}.supplier-sync-danger .btn:hover{background:#a90000}@media(max-width:800px){.supplier-feed-library{grid-template-columns:1fr 1fr}.supplier-sync-danger{align-items:flex-start;flex-direction:column}}@media(max-width:520px){.supplier-feed-library{grid-template-columns:1fr}.supplier-feed-library .btn{width:100%}}
+.supplier-sync{margin:0 0 18px;padding:20px;border:1px solid #eadede;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#fffafa 100%);box-shadow:0 6px 20px rgba(25,30,40,.035)}
+.supplier-sync-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}.supplier-sync-title{display:flex;align-items:center;gap:11px}.supplier-sync-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#ffeded;color:#d00000;font-size:21px}.supplier-sync-title h3{margin:0;font-size:15px;font-weight:900}.supplier-sync-title p{margin:4px 0 0;color:#858b95;font-size:11px}.supplier-sync-grid{display:grid;grid-template-columns:minmax(240px,2fr) repeat(3,minmax(120px,1fr));gap:10px;align-items:end}.supplier-sync .field{margin:0}.supplier-sync label{display:block;margin-bottom:6px;font-size:10px;font-weight:850;color:#5e6570}.supplier-sync input[type=url],.supplier-sync input[type=number],.supplier-sync select{width:100%;min-width:0;padding:11px;border:1px solid #dfe2e8;border-radius:8px;background:#fff;font-size:11px}.supplier-sync-options{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0 4px}.supplier-sync-options label{display:flex;align-items:center;gap:7px;margin:0;font-size:10px}.supplier-sync-options input{accent-color:#e00000}.supplier-sync-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.supplier-sync-status{margin-top:12px;color:#717985;font-size:11px;line-height:1.6}.supplier-sync-status.error{color:#b00000}.supplier-sync-status.success{color:#16834b}.supplier-sync-report{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:14px}.supplier-sync-metric{padding:12px;border:1px solid #e7e9ed;border-radius:10px;background:#fff}.supplier-sync-metric strong{display:block;font-size:21px;font-weight:900}.supplier-sync-metric small{font-size:9px;color:#7c8490}.supplier-sync-preview{margin-top:13px;max-height:280px;overflow:auto;border:1px solid #e6e8ed;border-radius:9px;background:#fff}.supplier-sync-preview table{width:100%;border-collapse:collapse;min-width:520px;font-size:10px}.supplier-sync-preview th,.supplier-sync-preview td{padding:8px 10px;border-bottom:1px solid #eef0f3;text-align:left}.supplier-sync-preview th{position:sticky;top:0;background:#f6f7f9;color:#68707c}.supplier-sync-badge{display:inline-block;padding:3px 7px;border-radius:20px;background:#eaf8ef;color:#087443;font-size:9px;font-weight:900}.supplier-sync-badge.update{background:#fff4df;color:#895700}.supplier-sync-badge.skip{background:#fff0f0;color:#a00000}
+@media(max-width:1000px){.supplier-sync-grid{grid-template-columns:1fr 1fr}.supplier-sync-report{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.supplier-sync{padding:14px}.supplier-sync-grid{grid-template-columns:1fr}.supplier-sync-report{grid-template-columns:repeat(2,minmax(0,1fr))}.supplier-sync-actions .btn{flex:1}}
+
 </style><link rel="stylesheet" href="/nav-store-global.css?v=20261119-store-header-match-v5">
 <style id="ite-store-manager-layout-final">
 /* Store workspace: keep the same two-workspace switch shown in the reference */
@@ -465,6 +489,118 @@ body{overflow-x:hidden}
 
 
 <link rel="stylesheet" href="/ite-mobile-experience.css?v=20261115-premium-mobile-v1">
+
+<style id="ite-admin-advanced-upgrade">
+:root{
+ --ie-red:#e00000;--ie-ink:#17191e;--ie-muted:#737b87;--ie-line:#e5e8ee;
+ --ie-surface:#fff;--ie-soft:#f7f8fa;--ie-shadow:0 12px 34px rgba(19,29,45,.065);
+}
+body{background:linear-gradient(180deg,#f7f8fa 0%,#f3f5f8 100%)!important}
+.app>aside{box-shadow:5px 0 24px rgba(20,27,38,.025)}
+.app>main>.topbar{
+ position:sticky;top:0;z-index:30;min-height:64px;padding:12px clamp(18px,3vw,42px);
+ background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+ border-bottom:1px solid rgba(226,230,237,.9);
+}
+.content{padding-top:24px!important;padding-bottom:48px!important}
+.pagehead{align-items:center!important;margin-bottom:22px!important}
+.pagehead h1{font-size:clamp(25px,2.4vw,34px)!important;letter-spacing:-1.1px!important}
+.pagehead p{font-size:13px!important;color:#78818d!important}
+.pagehead .eyebrow{letter-spacing:1.8px!important;font-size:10px!important}
+.stats{gap:14px!important}
+.stat{
+ position:relative;overflow:hidden;min-height:112px!important;padding:19px 20px!important;
+ border:1px solid #e6e9ef!important;border-radius:16px!important;
+ box-shadow:0 5px 18px rgba(20,28,42,.035)!important;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--ie-shadow)!important;border-color:#d9dee7!important}
+.stat:after{content:"";position:absolute;right:-22px;top:-30px;width:92px;height:92px;border-radius:50%;background:rgba(224,0,0,.035)}
+.stat strong{font-size:27px!important;letter-spacing:-.8px!important}
+#catalogue,.panel{
+ border:1px solid #e4e8ef!important;border-radius:17px!important;
+ box-shadow:0 8px 28px rgba(20,28,42,.045)!important;
+}
+#catalogue{padding:22px!important}
+#catalogue .panelhead{padding-bottom:15px!important;border-bottom:1px solid #eff1f4!important}
+#catalogue .panelhead h2{font-size:17px!important;letter-spacing:-.35px!important}
+#catalogue .toolbar{
+ padding:14px!important;background:#fafbfc!important;border:1px solid #e9edf2!important;
+ border-radius:13px!important;
+}
+#catalogue .toolbar label{font-size:10px!important;font-weight:800!important;color:#68717e!important}
+#catalogue .toolbar input,#catalogue .toolbar select{
+ min-height:43px!important;background:#fff!important;border-color:#dfe4eb!important;
+ border-radius:10px!important;font-weight:650!important;
+}
+.catalogue-pager{padding:14px 2px!important}
+.catalogue-pager>div{display:flex!important;align-items:center!important;gap:10px!important}
+.catalogue-pager #adminPageLabel{font-size:11px!important;font-weight:750!important;color:#737b87!important}
+.bulk-toolbar{
+ padding:14px!important;margin:0 0 16px!important;display:flex!important;align-items:center!important;
+ flex-wrap:wrap!important;gap:9px!important;background:#fafbfc!important;
+ border:1px solid #e9edf2!important;border-radius:13px!important;
+}
+.bulk-toolbar .btn{
+ min-height:38px!important;padding:9px 13px!important;border-radius:10px!important;
+ font-size:10px!important;font-weight:800!important;letter-spacing:.05px!important;
+ box-shadow:0 1px 2px rgba(20,25,35,.025)!important;transition:transform .15s,box-shadow .15s,filter .15s!important;
+}
+.bulk-toolbar .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 12px rgba(20,25,35,.09)!important}
+.bulk-toolbar .btn:disabled{opacity:.45!important;cursor:not-allowed!important;filter:grayscale(.15)}
+.bulk-toolbar #publishSelected{background:#edf9f1!important;border-color:#c8ead3!important;color:#137a3e!important}
+.bulk-toolbar #draftSelected{background:#fff7e9!important;border-color:#f2dfb9!important;color:#966000!important}
+.bulk-toolbar #deleteSelected{background:#fff1f1!important;border-color:#f4d0d0!important;color:#c62828!important}
+.bulk-toolbar #publishAll{background:#eaf8ef!important;border-color:#c5e9d1!important;color:#08783a!important}
+.bulk-toolbar #draftAll{background:#fff7e9!important;border-color:#f1dfba!important;color:#946000!important}
+.bulk-toolbar #stockAllIn,.bulk-toolbar #stockSelectedIn{background:#eff5ff!important;border-color:#d4e2ff!important;color:#2457a7!important}
+.bulk-toolbar #stockAllOut,.bulk-toolbar #stockSelectedOut{background:#fff1f1!important;border-color:#f2cccc!important;color:#bd2525!important}
+.bulk-toolbar #savePageStock{background:linear-gradient(135deg,#e00000,#b90000)!important;color:#fff!important;border:1px solid #c90000!important}
+.bulk-toolbar .bulk-select-all{font-weight:850!important;color:#303743!important}
+.bulk-toolbar #selectedCount{font-size:10px!important;color:#77808c!important;font-weight:750!important;margin-right:4px!important}
+.bulk-stock-qty{display:flex!important;align-items:center!important;gap:8px!important;font-size:10px!important;font-weight:750!important;color:#6c7480!important}
+.bulk-stock-qty input{width:66px!important;min-height:36px!important;border:1px solid #dfe4eb!important;border-radius:9px!important;padding:7px!important;background:#fff!important}
+.department-audit{
+ padding:17px!important;border:1px solid #e4e8ef!important;border-radius:15px!important;
+ background:linear-gradient(180deg,#fff,#fbfcfd)!important;
+}
+.department-audit-head strong{font-size:15px!important;letter-spacing:-.2px!important}
+#productList.catalogue{gap:15px!important;margin-top:16px!important}
+#productList>.product{
+ border:1px solid #e7eaf0!important;border-radius:15px!important;
+ box-shadow:0 4px 14px rgba(20,28,42,.035)!important;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important;
+}
+#productList>.product:hover{
+ transform:translateY(-3px)!important;border-color:#d8dee8!important;
+ box-shadow:0 13px 28px rgba(20,28,42,.09)!important;
+}
+#productList>.product>.thumb{background:linear-gradient(145deg,#f8f9fb,#f1f3f6)!important}
+#productList .pname{font-size:13px!important;font-weight:850!important;color:#222832!important}
+#productList .rowactions .btn{min-height:36px!important;border-radius:9px!important;font-weight:800!important}
+.btn{transition:transform .15s ease,box-shadow .15s ease,background .15s ease!important}
+.btn.primary{box-shadow:0 5px 13px rgba(224,0,0,.14)!important}
+.btn.primary:hover{transform:translateY(-1px)!important;box-shadow:0 8px 18px rgba(224,0,0,.2)!important}
+#editor{scroll-margin-top:80px}
+@media(max-width:1100px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #catalogue .toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #catalogue .toolbar input{grid-column:1/-1!important}
+}
+@media(max-width:640px){
+ .content{padding:16px 12px 32px!important}
+ .stats{grid-template-columns:1fr 1fr!important;gap:9px!important}
+ .stat{padding:14px!important;min-height:96px!important}
+ .stat strong{font-size:22px!important}
+ #catalogue{padding:13px!important}
+ #catalogue .toolbar{grid-template-columns:1fr!important}
+ #catalogue .toolbar input{grid-column:auto!important}
+ .bulk-toolbar{padding:10px!important}
+ .bulk-toolbar .btn{flex:1 1 calc(50% - 8px)!important}
+ .catalogue-pager{gap:8px!important;flex-wrap:wrap!important}
+}
+</style>
+
 </head><body><div class="app">
 <aside class="sidebar ite-store-sidebar" aria-label="IT Elements administration navigation">
   <div class="brand">
@@ -511,13 +647,23 @@ body{overflow-x:hidden}
   <button class="btn softred" type="button" id="stockAllOut">Set ALL OUT OF STOCK</button>
   <button class="btn" type="button" id="stockSelectedIn">Set selected IN STOCK</button>
   <button class="btn softred" type="button" id="stockSelectedOut">Set selected OUT OF STOCK</button>
-</div><div id="productList" class="catalogue"><div class="empty">Loading your products...</div></div></section></div>
+</div>
+<div class="department-audit">
+ <div class="department-audit-head">
+  <div><strong>Smart Department Review</strong><small>Review product photos and move products into the correct store department. Suggestions use product names, descriptions and image filenames.</small></div>
+  <button class="btn" type="button" id="scanDepartments">Scan products</button>
+ </div>
+ <div class="department-audit-status" id="departmentAuditStatus">Scan your catalogue to find products that may be in the wrong department.</div>
+ <div class="department-audit-grid" id="departmentAuditGrid" hidden></div>
+ <div class="department-audit-foot" id="departmentAuditFoot" hidden><span id="departmentAuditCount"></span><button class="btn primary" type="button" id="saveDepartmentChanges">Save department changes</button></div>
+</div>
+<div id="productList" class="catalogue"><div class="empty">Loading your products...</div></div></section></div>
 
 <section class="panel" id="editor"><div class="panelhead"><div><h2 id="formTitle">Add new product</h2><p class="sub">Product details, image, pricing and availability</p></div><span class="eyebrow">PRODUCT EDITOR</span></div>
 <form id="productForm"><input type="hidden" id="productId"><div class="formlayout"><div><div class="field"><label for="name">Product name *</label><input id="name" maxlength="120" required placeholder="e.g. Kingston 1TB NVMe SSD"></div><div class="field"><label for="description">Product description</label><textarea id="description" maxlength="10000" placeholder="Add product details, specifications, compatibility and what's included..."></textarea></div></div><div><div class="field"><label>Product image preview</label><div class="imagebox" id="imagePreview">Paste an image URL below</div></div><div class="field"><label for="productImageFile">Choose image from your computer</label><input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><p class="hint">JPG, PNG, WebP or AVIF · maximum 5 MB. The uploaded image is attached to this product.</p></div><div class="field"><label for="imageUrl">Or use an image URL</label><input id="imageUrl" type="url" placeholder="https://..."></div><p class="hint" id="imageUploadStatus" aria-live="polite">You can upload a picture or paste an existing image URL.</p></div></div>
-<div class="two"><div class="field"><label for="sku">SKU / Product code</label><input id="sku" maxlength="60" placeholder="ITE-SSD-001"></div><div class="field"><label for="category">Category *</label><input id="category" list="categoryOptions" maxlength="80" required placeholder="Auto-suggested from product name — choose or type to change"><datalist id="categoryOptions"></datalist><p class="hint">Category is suggested automatically from the product details. You can choose another category or type your own.</p></div></div>
+<div class="two"><div class="field"><label for="sku">SKU / Product code</label><input id="sku" maxlength="60" placeholder="ITE-SSD-001"></div><div class="field"><label for="category">Category *</label><input id="category" list="categoryOptions" maxlength="80" required placeholder="Choose or type a category"><datalist id="categoryOptions"></datalist></div></div>
 <div class="two"><div class="field"><label for="productType">Store destination</label><select id="productType"><option value="normal">All Products</option><option value="sale">Sale Products</option></select><p class="hint">Choose which public store section this product belongs to.</p></div><div></div></div>
-<div class="two"><div class="field"><label for="price">Selling price (ZAR) *</label><input id="price" type="number" min="0" step="0.01" required placeholder="1299.00"></div><div class="field"><label for="compareAtPrice">Previous price (ZAR)</label><input id="compareAtPrice" type="number" min="0" step="0.01" placeholder="1499.00"></div></div>
+<div class="two"><div class="field"><label for="price">Selling price (ZAR) *</label><input id="price" type="number" min="0" step="0.01" required placeholder="1299.00"></div><div class="field"><label for="compareAtPrice">Previous price (ZAR)</label><input id="compareAtPrice" type="number" min="0" step="0.01" placeholder="Auto-calculated for sale"><small class="hint">When Sale Products is selected, this is calculated automatically using a 15% discount.</small></div></div>
 <div class="two"><div class="field"><label for="stock">Stock quantity (units left)</label><input id="stock" type="number" min="0" step="1" value="0"></div><div class="field"><label for="stockAvailability">Stock availability</label><select id="stockAvailability"><option value="in">In stock</option><option value="out">Out of stock</option></select></div></div>
 <div class="two branch-stock-fields"><div class="field"><label for="branchCpt">CPT branch quantity</label><input id="branchCpt" type="number" min="0" step="1" value="0"></div><div class="field"><label for="branchJhb">JHB branch quantity</label><input id="branchJhb" type="number" min="0" step="1" value="0"></div><div class="field"><label for="branchDbn">DBN branch quantity</label><input id="branchDbn" type="number" min="0" step="1" value="0"></div></div><div class="two"><div class="field"><label for="status">Product visibility</label><select id="status"><option value="draft">Draft — hidden from customers</option><option value="active">Active — publish in store</option></select></div><div class="field"><label>Stock rule</label><small style="color:#777">In stock requires at least 1 unit. Out of stock sets quantity to 0.</small></div></div>
 <label class="check"><input type="checkbox" id="featured"> Feature this product in the public store</label><div class="formactions"><button class="btn primary" id="saveBtn" type="submit">Save product</button><button class="btn" type="button" id="resetBtn">Clear form</button></div><div id="message" aria-live="polite"></div></form></section>
@@ -536,6 +682,34 @@ body{overflow-x:hidden}
 
 <section class="panel import-panel" id="bulk-tools">
   <div class="panelhead"><div><h2>Product import &amp; catalogue tools</h2><p class="sub">Bring in a complete product list using CSV or Excel, or download your catalogue for editing.</p></div><span class="eyebrow">BULK MANAGEMENT</span></div>
+  <section class="supplier-sync" id="supplierFeedManager">
+    <div class="supplier-sync-head"><div class="supplier-sync-title"><span class="supplier-sync-icon">↻</span><div><h3>Supplier Feed Sync</h3><p>Upload a supplier CSV, preview product, price and stock changes, then apply them safely.</p></div></div><span class="eyebrow">SUPPLIER AUTOMATION</span></div>
+    <div class="supplier-feed-library">
+      <div><label for="supplierFeedSelect">Saved supplier feeds</label><select id="supplierFeedSelect"><option value="syntech">Syntech CSV Update</option><option value="syntech-full">Syntech CSV Full</option><option value="esquire">Esquire CSV Import</option></select></div>
+      <div><label for="supplierFeedName">Feed name</label><input id="supplierFeedName" type="text" maxlength="80" value="Syntech CSV Update" placeholder="e.g. Syntech CSV Full"></div>
+      <button class="btn" type="button" id="addSupplierFeed">+ Add feed</button>
+      <button class="btn softred" type="button" id="removeSupplierFeed">Remove feed</button>
+    </div>
+    <div class="supplier-sync-status" style="margin:0 0 12px;background:#f7f9fc;border:1px solid #e2e7ef;color:#475569">
+      <strong>Feed roles:</strong> CSV UPDATE refreshes existing SKU prices and branch stock. CSV FULL includes complete product records, automatically places each product into the closest matching IT Elements department, and can add new SKUs as private drafts. Product details and images can also be updated when enabled. Select Syntech CSV UPDATE or Syntech CSV FULL above, then upload the matching file from your computer.
+    </div>
+    <div class="supplier-sync-grid">
+      <div style="grid-column:span 2"><label for="supplierFeedFile">Upload supplier CSV file</label><input id="supplierFeedFile" type="file" accept=".csv,text/csv" style="width:100%;padding:11px;border:1px solid #dfe2e8;border-radius:8px;background:#fff;font-size:11px"><small class="hint">Choose FULL to add products and automatically assign their IT Elements department. UPDATE refreshes existing SKU prices and stock. Maximum 25 MB.</small></div>
+      <div><label for="supplierMarkup">Markup applied to supplier price (%)</label><input id="supplierMarkup" type="number" min="0" max="300" step="0.5" value="35"><small class="hint">Selling price = supplier RRP × (1 + markup). Supplier/original price is not used as the markup base.</small></div>
+      <div><label for="supplierName">Supplier</label><input id="supplierName" type="text" value="Syntech" maxlength="80" placeholder="Supplier name"></div>
+    </div>
+    <div class="supplier-sync-status" style="background:#fff8e8;border:1px solid #f0d59b;color:#694d00;margin:12px 0">Important Syntech feed difference: CSV / XML / JSON UPDATE feeds contain SKU, RRP, cost/promotion data and branch stock only. They do not include names, descriptions, images or categories, so they can update matching existing products only. Add a separate FULL feed profile to import new products and refresh product details. Syntech recommends one UPDATE download per hour and one FULL download daily; manual tests also count toward the feed limit.</div>
+    <div class="supplier-sync-options">
+      <label><input id="supplierUpdatePrices" type="checkbox" checked> Update existing selling prices</label>
+      <label><input id="supplierUpdateStock" type="checkbox" checked> Update existing stock quantities</label>
+      <label><input id="supplierAddNew" type="checkbox" checked> Add new SKUs as private drafts</label>
+      <label><input id="supplierUpdateDetails" type="checkbox"> Update existing names, descriptions, categories and images</label>
+    </div>
+    <div class="supplier-sync-actions"><button class="btn" type="button" id="saveSupplierFeed">Save feed settings</button><button class="btn primary" type="button" id="previewSupplierFeed">Upload &amp; preview changes</button><button class="btn" type="button" id="applySupplierFeed" disabled>Apply synchronisation</button><button class="btn" type="button" id="refreshSupplierHistory">Sync history</button></div>
+    <div class="supplier-sync-status" id="supplierFeedStatus" aria-live="polite">Choose a supplier CSV file. Preview does not change products; changes are applied only after you confirm.</div>
+    <div id="supplierFeedReport" hidden></div>
+    <div id="supplierFeedHistory" class="supplier-sync-status"></div>
+  </section>
   <div class="import-grid">
     <div class="import-card">
       <div class="tool-icon">⇧</div><h3>Import products</h3>
@@ -543,7 +717,8 @@ body{overflow-x:hidden}
       <label for="importDestination" style="display:block;font-size:12px;font-weight:700;color:#333;margin:12px 0 6px">Put all imported products in:</label>
       <select id="importDestination" class="input" style="width:100%;max-width:260px;margin-bottom:12px"><option value="normal" selected>All Products</option><option value="sale">Sale Products</option></select>
       <label class="file-drop" for="productImportFile"><strong>Choose product file</strong><span>CSV or Excel · up to 50 MB</span><input id="productImportFile" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
-      <div class="import-actions"><button class="btn" type="button" id="downloadTemplate">Download CSV template</button><button class="btn" type="button" id="exportProducts">Export catalogue CSV</button><button class="btn softred" type="button" id="deleteAllProducts">Delete all products</button></div>
+      <div class="import-actions"><button class="btn" type="button" id="downloadTemplate">Download CSV template</button><button class="btn" type="button" id="exportProducts">Export catalogue CSV</button></div>
+      <div class="supplier-sync-danger"><div><strong>Danger zone · Delete the entire product catalogue</strong><p>Export a CSV backup first. This permanently removes every product record; orders and customer accounts are not deleted.</p></div><button class="btn" type="button" id="deleteAllProducts">Permanently delete all products</button></div>
       <div id="importStatus" class="import-status" aria-live="polite">Choose a file to preview the rows before importing.</div>
     </div>
     <div class="import-card import-guide">
@@ -655,54 +830,8 @@ body{overflow-x:hidden}
 const $=id=>document.getElementById(id);let products=[];let adminPage=1;const ADMIN_PAGE_SIZE=50;const money=n=>'R '+Number(n||0).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function notice(t,type=''){ $('message').innerHTML=t?`<div class="notice ${type}">${escapeHtml(t)}</div>`:''; }
-async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});if(r.redirected||r.status===401||r.status===403){location.href='/client/login';throw Error('Administrator sign-in required.');}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Request failed.');return d;}
-
-let categoryWasChosenManually=false;
-const CATEGORY_RULES=[
- ["Gaming Laptops",/\b(gaming laptop|gaming notebook|rog|legion|predator|nitro|tuf gaming|omen laptop|raider|katana)\b/i],
- ["Computers & Laptops",/\b(laptop|notebook|ultrabook|desktop pc|all[\s-]?in[\s-]?one|mini pc|workstation|chromebook)\b/i],
- ["Gaming PCs",/\b(gaming pc|gaming desktop|gaming tower)\b/i],
- ["Graphics Cards",/\b(graphics card|gpu|geforce|radeon rx|rtx\s?\d|gtx\s?\d)\b/i],
- ["Processors (CPU)",/\b(cpu|processor|ryzen\s?[3579]|core\s?i[3579]|intel ultra)\b/i],
- ["Motherboards",/\b(motherboard|mainboard|am[45]\s motherboard|lga\s?\d{3,5})\b/i],
- ["RAM & Memory",/\b(ram|memory module|ddr[345]|sodimm|udimm)\b/i],
- ["SSD & NVMe Storage",/\b(ssd|nvme|m\.2|solid state|portable ssd)\b/i],
- ["Hard Drives (HDD)",/\b(hard drive|hdd|3\.5.? drive|2\.5.? drive|nas drive)\b/i],
- ["External Storage",/\b(usb flash|flash drive|memory stick|external drive|portable drive|sd card|micro.?sd)\b/i],
- ["PC Cases",/\b(pc case|computer case|chassis|tower case)\b/i],
- ["Power Supplies (PSU)",/\b(power supply|psu|atx power|sfx power)\b/i],
- ["CPU Cooling & Fans",/\b(cooler|cooling|heatsink|heat sink|cpu fan|case fan|liquid cooling|aio cooler)\b/i],
- ["Gaming Monitors",/\b(gaming monitor|240hz|165hz|144hz|high refresh)\b/i],
- ["Monitors & Displays",/\b(monitor|display|screen|projector)\b/i],
- ["Keyboards",/\b(keyboard)\b/i],
- ["Mice & Gaming Mice",/\b(mouse|mice|gaming mouse)\b/i],
- ["Headsets & Audio",/\b(headset|headphone|earbud|speaker|microphone|soundbar|audio)\b/i],
- ["Controllers & Gamepads",/\b(controller|gamepad|joystick)\b/i],
- ["Webcams & Streaming",/\b(webcam|capture card|stream deck|streaming)\b/i],
- ["Routers & Mesh Wi-Fi",/\b(router|mesh wi.?fi|access point|wireless router)\b/i],
- ["Network Switches",/\b(network switch|ethernet switch|poe switch)\b/i],
- ["Networking & Wi-Fi",/\b(network|wi.?fi|wireless adapter|network adapter|wifi adapter)\b/i],
- ["Cables & Adapters",/\b(cable|adapter|converter|hdmi|displayport|usb.?c cable)\b/i],
- ["Docks & Hubs",/\b(dock(ing)? station|usb hub|type.?c hub|port replicator)\b/i],
- ["Printers & Scanners",/\b(printer|scanner|multifunction|mfp)\b/i],
- ["Printer Ink & Toner",/\b(toner|ink cartridge|printer ink|drum unit)\b/i],
- ["Software & Security",/\b(antivirus|security software|microsoft 365|office 365|software license|license key)\b/i],
- ["Operating Systems",/\b(windows 11|windows 10|operating system|windows pro)\b/i],
- ["UPS & Power Protection",/\b(ups|surge protector|power bank|inverter|voltage regulator)\b/i],
- ["Office Accessories",/\b(office chair|desk|laptop stand|mouse pad|webcam cover|privacy filter)\b/i],
- ["Refurbished Computers",/\b(refurbished|renewed|pre.?owned|second.?hand)\b/i],
- ["Special Offers",/\b(clearance|special offer|deal|bundle|promotion)\b/i],
- ["Other Accessories",/\b(accessory|accessories|carrying case|sleeve|bag|lock|cleaning kit)\b/i]
-];
-function suggestProductCategory(){
- const field=$('category');
- if(!field||categoryWasChosenManually)return;
- const text=[$('name')?.value,$('description')?.value,$('sku')?.value].filter(Boolean).join(' ');
- const match=CATEGORY_RULES.find(([,pattern])=>pattern.test(text));
- if(match)field.value=match[0];
-}
-
-function reset(){ categoryWasChosenManually=false;$('productForm').reset();$('productId').value='';$('category').value='';$('stock').value=0;$('stockAvailability').value='out';$('productType').value='normal';$('formTitle').textContent='Add new product';$('saveBtn').textContent='Save product';$('imagePreview').textContent='Choose an image or paste a URL';$('imageUploadStatus').textContent='You can upload a picture or paste an existing image URL.';notice('');}
+async function api(url,opts={}){const headers={...(opts.headers||{})};if(typeof FormData!=='undefined'&&opts.body instanceof FormData){delete headers['Content-Type'];delete headers['content-type'];}else if(!headers['Content-Type']&&!headers['content-type']){headers['Content-Type']='application/json';}const r=await fetch(url,{credentials:'same-origin',...opts,headers});if(r.redirected||r.status===401||r.status===403){location.href='/client/login';throw Error('Administrator sign-in required.');}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Request failed.');return d;}
+function reset(){ $('productForm').reset();$('productId').value='';$('stock').value=0;$('stockAvailability').value='out';$('productType').value='normal';$('formTitle').textContent='Add new product';$('saveBtn').textContent='Save product';$('imagePreview').textContent='Choose an image or paste a URL';$('imageUploadStatus').textContent='You can upload a picture or paste an existing image URL.';notice('');}
 async function uploadProductImage(file){
  if(!file)return '';
  if(!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type))throw Error('Choose a JPG, PNG, WebP or AVIF image.');
@@ -711,7 +840,24 @@ async function uploadProductImage(file){
  const result=await api('/api/admin/store/upload-image',{method:'POST',body:JSON.stringify({imageData:dataUrl})});
  return result.imageUrl;
 }
-function edit(p){categoryWasChosenManually=true;$('productId').value=p._id;$('name').value=p.name||'';$('description').value=p.description||'';$('imageUrl').value=p.imageUrl||'';$('productImageFile').value='';$('imageUploadStatus').textContent=p.imageUrl?'Current product image loaded.':'No image uploaded yet.';$('sku').value=p.sku||'';$('category').value=p.category||'';$('productType').value=p.productType==='sale'?'sale':'normal';$('price').value=p.price??'';$('compareAtPrice').value=p.compareAtPrice||'';$('stock').value=p.stock??0;$('branchCpt').value=p.branchStock?.cpt??0;$('branchJhb').value=p.branchStock?.jhb??0;$('branchDbn').value=p.branchStock?.dbn??0;$('stockAvailability').value=Number(p.stock)>0?'in':'out';$('status').value=p.status||'draft';$('featured').checked=!!p.featured;$('formTitle').textContent='Edit product';$('saveBtn').textContent='Update product';preview();notice('');$('editor').scrollIntoView({behavior:'smooth'});}
+const SALE_DISCOUNT_PERCENT=15;
+function autoCalculateSalePreviousPrice(){
+ const destination=$('productType');
+ const selling=$('price');
+ const previous=$('compareAtPrice');
+ if(!destination||!selling||!previous||destination.value!=='sale')return;
+ const current=Number(selling.value);
+ if(!Number.isFinite(current)||current<=0){previous.value='';return;}
+ previous.value=(current/(1-SALE_DISCOUNT_PERCENT/100)).toFixed(2);
+}
+function edit(p){$('productId').value=p._id;$('name').value=p.name||'';$('description').value=p.description||'';$('imageUrl').value=p.imageUrl||'';$('productImageFile').value='';$('imageUploadStatus').textContent=p.imageUrl?'Current product image loaded.':'No image uploaded yet.';$('sku').value=p.sku||'';$('category').value=p.category||'';$('productType').value=p.productType==='sale'?'sale':'normal';$('price').value=p.price??'';$('compareAtPrice').value=p.compareAtPrice||'';$('stock').value=p.stock??0;$('branchCpt').value=p.branchStock?.cpt??0;$('branchJhb').value=p.branchStock?.jhb??0;$('branchDbn').value=p.branchStock?.dbn??0;$('stockAvailability').value=Number(p.stock)>0?'in':'out';$('status').value=p.status||'draft';$('featured').checked=!!p.featured;$('formTitle').textContent='Edit product';$('saveBtn').textContent='Update product';preview();notice('');$('editor').scrollIntoView({behavior:'smooth'});}
+
+$('productType')?.addEventListener('change',()=>{
+ if($('productType').value==='sale')autoCalculateSalePreviousPrice();
+});
+$('price')?.addEventListener('input',()=>{
+ if($('productType')?.value==='sale')autoCalculateSalePreviousPrice();
+});
 ['branchCpt','branchJhb','branchDbn'].forEach(id=>$(id)?.addEventListener('input',()=>{
  const total=['branchCpt','branchJhb','branchDbn'].reduce((sum,key)=>sum+Math.max(0,Math.floor(Number($(key).value)||0)),0);
  $('stock').value=total;
@@ -725,6 +871,8 @@ $('stock').addEventListener('input',()=>{
  $('stockAvailability').value=Number($('stock').value)>0?'in':'out';
 });
 function preview(){const u=$('imageUrl').value.trim(),box=$('imagePreview');box.replaceChildren();if(!u){box.textContent='Paste an image URL below';return;}const img=document.createElement('img');img.src=u;img.alt='Product preview';img.onerror=()=>{box.textContent='Image could not be loaded';};box.appendChild(img);}
+const IMPORT_CATEGORIES = ["Computers & Laptops", "Laptops", "Desktop PCs", "Gaming PCs", "Gaming Laptops", "Gaming Components", "Graphics Cards", "Processors (CPU)", "Motherboards", "RAM & Memory", "SSD & NVMe Storage", "Hard Drives (HDD)", "External Storage", "PC Cases", "Power Supplies (PSU)", "CPU Cooling & Fans", "Monitors & Displays", "Gaming Monitors", "Keyboards", "Gaming Keyboards", "Mice & Gaming Mice", "Headsets & Audio", "Controllers & Gamepads", "Webcams & Streaming", "Networking & Wi-Fi", "Routers & Mesh Wi-Fi", "Network Switches", "Cables & Adapters", "Docks & Hubs", "Printers & Scanners", "Printer Ink & Toner", "Software & Security", "Operating Systems", "Office Accessories", "UPS & Power Protection", "Refurbished Computers", "Special Offers", "Other Accessories"];
+
 function render(){
  const q=$('search').value.trim().toLowerCase(),f=$('filter').value,price=$('priceFilter').value,sort=$('sortFilter').value;
  let shown=products.filter(p=>{
@@ -750,7 +898,7 @@ function render(){
  const pages=Math.max(1,Math.ceil(shown.length/ADMIN_PAGE_SIZE));adminPage=Math.min(adminPage,pages);
  const pageItems=shown.slice((adminPage-1)*ADMIN_PAGE_SIZE,adminPage*ADMIN_PAGE_SIZE);
  $('totalCount').textContent=products.length;$('activeCount').textContent=products.filter(p=>p.status==='active').length;$('draftCount').textContent=products.filter(p=>p.status==='draft').length;$('lowCount').textContent=products.filter(p=>Number(p.stock)<=5).length;
- const cats=[...new Set([...(typeof IMPORT_CATEGORIES!=='undefined'?IMPORT_CATEGORIES:[]),...products.map(p=>p.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+ const cats=[...new Set([...IMPORT_CATEGORIES,...products.map(p=>p.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
  $('categoryOptions').innerHTML=cats.map(c=>`<option value="${escapeHtml(c)}"></option>`).join('');
  $('adminResultCount').textContent=shown.length?`Showing ${(adminPage-1)*ADMIN_PAGE_SIZE+1}–${Math.min(adminPage*ADMIN_PAGE_SIZE,shown.length)} of ${shown.length} products`:'No products found';
  $('adminPageLabel').textContent=`Page ${adminPage} of ${pages}`;$('adminPrev').disabled=adminPage<=1;$('adminNext').disabled=adminPage>=pages;
@@ -942,11 +1090,6 @@ $('ordersList').addEventListener('change',async e=>{
 });
 
 async function load(){try{const d=await api('/api/admin/store/products');products=d.products||[];render();}catch(e){$('productList').innerHTML=`<div class="notice error">${escapeHtml(e.message)}. Check that you are signed in as an administrator and the store APIs are deployed.</div>`;}}
-
-['name','description','sku'].forEach(id=>$(id)?.addEventListener('input',suggestProductCategory));
-$('category')?.addEventListener('input',()=>{categoryWasChosenManually=true;});
-$('category')?.addEventListener('change',()=>{categoryWasChosenManually=true;});
-
 $('productImageFile').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
  $('imageUploadStatus').textContent='Uploading image…';
@@ -963,7 +1106,72 @@ $('productForm').addEventListener('submit',async e=>{e.preventDefault();const id
  }catch(err){notice(err.message,'error');}finally{save.disabled=false;}
 });
 
-const IMPORT_CATEGORIES = ["Computers & Laptops", "Gaming PCs", "Gaming Laptops", "Gaming Components", "Graphics Cards", "Processors (CPU)", "Motherboards", "RAM & Memory", "SSD & NVMe Storage", "Hard Drives (HDD)", "External Storage", "PC Cases", "Power Supplies (PSU)", "CPU Cooling & Fans", "Monitors & Displays", "Gaming Monitors", "Keyboards", "Gaming Keyboards", "Mice & Gaming Mice", "Headsets & Audio", "Controllers & Gamepads", "Webcams & Streaming", "Networking & Wi-Fi", "Routers & Mesh Wi-Fi", "Network Switches", "Cables & Adapters", "Docks & Hubs", "Printers & Scanners", "Printer Ink & Toner", "Software & Security", "Operating Systems", "Office Accessories", "UPS & Power Protection", "Refurbished Computers", "Special Offers", "Other Accessories"];
+
+const DEPARTMENT_AUDIT_OPTIONS=[...IMPORT_CATEGORIES,"Laptops","Desktop PCs"];
+let departmentAuditRows=[];
+function renderDepartmentAudit(){
+ const grid=$('departmentAuditGrid'),foot=$('departmentAuditFoot');
+ if(!grid)return;
+ grid.innerHTML=departmentAuditRows.map((row,index)=>{
+  const image=row.image
+   ?`<img src="${escapeHtml(row.image)}" alt="${escapeHtml(row.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;department-no-image&quot;>Image unavailable</div>'">`
+   :'<div class="department-no-image">No image</div>';
+  const options=[...new Set([row.suggested,...DEPARTMENT_AUDIT_OPTIONS,row.current].filter(Boolean))];
+  return `<article class="department-audit-card">${image}<div class="department-audit-info"><strong>${escapeHtml(row.name)}</strong><small>Current: ${escapeHtml(row.current||'Uncategorised')}</small><small>Suggested: ${escapeHtml(row.suggested||'Needs manual review')}</small><select data-department-index="${index}" aria-label="Choose department for ${escapeHtml(row.name)}">${options.map(option=>`<option value="${escapeHtml(option)}" ${option===row.selected?'selected':''}>${escapeHtml(option)}</option>`).join('')}</select></div></article>`;
+ }).join('');
+ grid.hidden=!departmentAuditRows.length;
+ foot.hidden=!departmentAuditRows.length;
+ $('departmentAuditCount').textContent=`${departmentAuditRows.length} products need review`;
+}
+$('scanDepartments')?.addEventListener('click',()=>{
+ departmentAuditRows=(products||[]).map(product=>{
+  const suggested=inferStoreDepartment({
+   name:product.name,sku:product.sku,description:product.description,
+   shortDescription:product.shortDescription,imageUrl:product.imageUrl,images:product.images
+  });
+  return {
+   id:String(product._id),name:product.name||'Unnamed product',
+   image:product.imageUrl||(Array.isArray(product.images)?product.images[0]:'')||'',
+   current:product.category||'',suggested,
+   selected:suggested||product.category||'Other Accessories'
+  };
+ }).filter(row=>row.suggested&&row.suggested!==row.current);
+ renderDepartmentAudit();
+ $('departmentAuditStatus').textContent=departmentAuditRows.length
+  ?`${departmentAuditRows.length} likely department mismatch(es) found. Check each product photo and choose the right department before saving.`
+  :'No clear mismatches were detected. Products with unclear titles still need manual checking in Edit Product.';
+});
+$('departmentAuditGrid')?.addEventListener('change',event=>{
+ const select=event.target.closest('[data-department-index]');
+ if(!select)return;
+ const row=departmentAuditRows[Number(select.dataset.departmentIndex)];
+ if(row)row.selected=select.value;
+});
+$('saveDepartmentChanges')?.addEventListener('click',async()=>{
+ const button=$('saveDepartmentChanges');
+ if(!departmentAuditRows.length)return;
+ button.disabled=true;
+ let saved=0,failed=0;
+ try{
+  for(const row of departmentAuditRows){
+   if(!row.selected||row.selected===row.current)continue;
+   const product=products.find(item=>String(item._id)===row.id);
+   if(!product){failed++;continue;}
+   try{
+    await api('/api/admin/store/products/'+encodeURIComponent(row.id),{
+     method:'PUT',body:JSON.stringify({...product,category:row.selected})
+    });
+    saved++;
+   }catch(error){failed++;console.error('Department update failed for',row.name,error);}
+  }
+  $('departmentAuditStatus').textContent=`Saved ${saved} department change(s).${failed?` ${failed} failed; check the admin login and retry.`:''}`;
+  departmentAuditRows=[];
+  renderDepartmentAudit();
+  await load();
+ }finally{button.disabled=false;}
+});
+
+
 let importRows=[];let importPage=0;const IMPORT_PAGE_SIZE=50;
 function setImportStatus(message,type=''){const el=$('importStatus');el.textContent=message;el.className='import-status '+type;}
 function csvParse(text){
@@ -1035,39 +1243,46 @@ function splitImageValues(value){
 }
 
 function inferStoreDepartment(product){
- const text=[product.name,product.sku,product.categoryRaw,product.description,product.shortDescription]
+ const imageHints=[product.imageUrl,...(Array.isArray(product.images)?product.images:[])]
+  .filter(Boolean).map(value=>{
+   try{return decodeURIComponent(String(value).split('?')[0].split('/').pop().replace(/[-_]+/g,' '));}
+   catch(_){return String(value);}
+  }).join(' ');
+ // IMPORTANT: do not classify from categoryRaw. Supplier category paths can be wrong.
+ const text=[product.name,product.sku,product.description,product.shortDescription,imageHints]
   .filter(Boolean).join(' ').toLowerCase();
  const has=(...terms)=>terms.some(term=>text.includes(term));
- // Specific components/accessories must be checked before the generic laptop rule.
  const rules=[
+  // Power equipment before generic PC/gaming labels.
+  ['UPS & Power Protection',()=>has('ups','uninterruptible power','power station','portable power station','power generator','solar generator','power bank','inverter','surge protector','backup battery','extra battery','expansion battery')],
   ['Gaming Laptops',()=>has('gaming laptop','gaming notebook','rog laptop','tuf gaming laptop','legion laptop','predator laptop','nitro laptop','omen laptop')],
+  ['Laptops',()=>has('laptop','notebook computer','notebook pc','chromebook')&&!has('laptop bag','laptop stand','laptop charger','notebook charger','notebook bag')],
   ['Gaming PCs',()=>has('gaming pc','gaming desktop','gaming tower','gaming computer')],
-  ['RAM & Memory',()=>/\bram\b/.test(text)||has('memory module','notebook memory','laptop memory','ddr2','ddr3','ddr4','ddr5','sodimm','so-dimm','udimm','dimm')],
-  ['SSD & NVMe Storage',()=>has('nvme','ssd','solid state drive','m.2 drive')],
-  ['Hard Drives (HDD)',()=>has('hard drive',' hdd',' sata drive','desktop drive','2.5-inch drive','3.5-inch drive')],
-  ['External Storage',()=>has('external drive','portable drive','usb flash','flash drive','memory stick')],
+  ['Desktop PCs',()=>has('desktop pc','desktop computer','all-in-one pc','aio pc','mini pc','workstation','tower pc','small form factor pc')],
   ['Graphics Cards',()=>has('graphics card','geforce','nvidia rtx','radeon rx','gpu','video card')],
   ['Processors (CPU)',()=>has('processor','cpu','ryzen 3','ryzen 5','ryzen 7','ryzen 9','intel core','core i3','core i5','core i7','core i9','xeon')],
   ['Motherboards',()=>has('motherboard','mainboard','system board')],
+  ['RAM & Memory',()=>/\bram\b/.test(text)||has('memory module','notebook memory','laptop memory','ddr2','ddr3','ddr4','ddr5','sodimm','so-dimm','udimm','dimm')],
+  ['SSD & NVMe Storage',()=>has('nvme','ssd','solid state drive','m.2 drive')],
+  ['Hard Drives (HDD)',()=>has('hard drive',' hdd',' sata drive','desktop drive','2.5-inch drive','3.5-inch drive')],
+  ['External Storage',()=>has('external drive','portable drive','usb flash','flash drive','memory stick','sd card','micro sd')],
+  ['PC Cases',()=>has('pc case','computer case','chassis')],
+  ['Power Supplies (PSU)',()=>has('power supply','psu','atx power supply','sfx power supply')],
+  ['CPU Cooling & Fans',()=>has('cpu cooler','cooling fan','case fan','liquid cooler','aio cooler','heatsink','heat sink')],
   ['Controllers & Gamepads',()=>has('controller','gamepad','game pad','joystick')],
   ['Gaming Keyboards',()=>has('gaming keyboard','mechanical gaming keyboard','rgb mechanical keyboard')],
   ['Keyboards',()=>has('keyboard')],
   ['Mice & Gaming Mice',()=>has('mouse','mice')],
-  ['Headsets & Audio',()=>has('headset','headphone','speaker','microphone','soundbar')],
+  ['Headsets & Audio',()=>has('headset','headphone','speaker','microphone','soundbar','earbud')],
   ['Monitors & Displays',()=>has('monitor','display','screen')],
   ['Printers & Scanners',()=>has('printer','scanner','multifunction')],
   ['Networking & Wi-Fi',()=>has('router','mesh wi-fi','mesh wifi','access point','network switch','wi-fi adapter','wifi adapter')],
-  ['PC Cases',()=>has('pc case','computer case','chassis')],
-  ['CPU Cooling & Fans',()=>has('cpu cooler','cooling fan','case fan','liquid cooler','aio cooler')],
-  ['Power Supplies (PSU)',()=>has('power supply','psu','power adapter','ac adapter','laptop charger','notebook charger','charger adapter','desktop adapter')],
   ['Cables & Adapters',()=>has('cable','converter','travel adapter','plug adapter')],
   ['Docks & Hubs',()=>has('dock','usb hub','type-c hub')],
-  ['UPS & Power Protection',()=>has('ups','surge protector','power protection')],
   ['Software & Security',()=>has('antivirus','security software','software licence','software license')],
   ['Operating Systems',()=>has('windows 11','windows 10','operating system')],
   ['Refurbished Computers',()=>has('refurbished','renewed','reconditioned','pre-owned','used laptop','used desktop')],
-  ['Office Accessories',()=>has('laptop stand','notebook stand','vesa mount','mounting bracket','laptop bag','notebook bag')],
-  ['Computers & Laptops',()=>has('laptop','notebook computer','notebook pc','desktop pc','desktop computer','all-in-one pc','aio pc','mini pc','workstation')]
+  ['Office Accessories',()=>has('laptop stand','notebook stand','vesa mount','mounting bracket','laptop bag','notebook bag')]
  ];
  for(const [department,test] of rules){if(test())return department;}
  return '';
@@ -1301,6 +1516,70 @@ async function readImportFile(file){
   setImportStatus(errors.length?`${valid} rows are ready. ${errors.length} rows contain errors and will be skipped. Correct them in your spreadsheet and re-upload if needed.`:`${valid} products are ready to import.`,errors.length?'':'success');
  }catch(err){importRows=[];$('importPreviewWrap').hidden=true;setImportStatus(err.message||'Could not read this file.','error');}
 }
+
+let supplierPreviewToken = '';
+let selectedSupplierFeedId = 'syntech';
+let supplierFeedsCache = [];
+function setSupplierFeedStatus(message, type='') { const el=$('supplierFeedStatus'); if(el){el.textContent=message;el.className='supplier-sync-status '+type;} }
+function supplierFeedPayload(){return {feedId:selectedSupplierFeedId,name:$('supplierFeedName').value.trim(),supplier:$('supplierName').value.trim()||'Syntech',url:'',format:'csv',markupPercent:Number($('supplierMarkup').value),updatePrices:$('supplierUpdatePrices').checked,updateStock:$('supplierUpdateStock').checked,addNewProducts:$('supplierAddNew').checked,updateDetails:$('supplierUpdateDetails').checked};}
+function fillSupplierFeedForm(s={}){$('supplierFeedName').value=s.name||'Syntech CSV Update';$('supplierName').value=s.supplier||'Syntech';$('supplierMarkup').value=s.markupPercent??35;$('supplierUpdatePrices').checked=s.updatePrices!==false;$('supplierUpdateStock').checked=s.updateStock!==false;$('supplierAddNew').checked=s.addNewProducts!==false;$('supplierUpdateDetails').checked=s.updateDetails===true;supplierPreviewToken='';$('applySupplierFeed').disabled=true;$('supplierFeedReport').hidden=true;}
+function renderSupplierFeedOptions(feeds){const select=$('supplierFeedSelect');select.innerHTML='';(feeds||[]).forEach(feed=>{const option=document.createElement('option');option.value=feed.key;option.textContent=feed.name||feed.key;select.appendChild(option);});if(!select.options.length){const option=document.createElement('option');option.value='syntech';option.textContent='Syntech CSV Update (not saved yet)';select.appendChild(option);}select.value=selectedSupplierFeedId;}
+async function loadSupplierFeedSettings(feedId=''){
+ try{const suffix=feedId?'?feedId='+encodeURIComponent(feedId):'';const result=await api('/api/admin/store/supplier-feed/settings'+suffix);supplierFeedsCache=result.feeds||[];if(!feedId){selectedSupplierFeedId=(result.settings&&result.settings.key)|| (supplierFeedsCache[0]&&supplierFeedsCache[0].key)||'syntech';}else selectedSupplierFeedId=feedId;renderSupplierFeedOptions(supplierFeedsCache);fillSupplierFeedForm(result.settings||{});loadSupplierFeedHistory();if(result.latestRun)setSupplierFeedStatus(`Last sync: ${new Date(result.latestRun.createdAt).toLocaleString()} · ${Number(result.latestRun.added||0)} new products · ${Number(result.latestRun.priceChanged||0)} price changes · ${Number(result.latestRun.stockChanged||0)} stock changes.`);else setSupplierFeedStatus('Feed profile loaded. Choose the matching Syntech CSV file, then upload and preview changes.');}
+ catch(err){setSupplierFeedStatus(err.message||'Could not load saved feed settings.','error');}
+}
+$('supplierFeedSelect').onchange=()=>loadSupplierFeedSettings($('supplierFeedSelect').value);
+$('addSupplierFeed').onclick=()=>{selectedSupplierFeedId='feed-'+Date.now().toString(36);const newFeed={key:selectedSupplierFeedId,name:'New Supplier Feed',supplier:'Syntech',url:'',format:'auto',markupPercent:35,updatePrices:true,updateStock:true,addNewProducts:true,updateDetails:false};supplierFeedsCache=[...supplierFeedsCache,newFeed];renderSupplierFeedOptions(supplierFeedsCache);$('supplierFeedSelect').value=selectedSupplierFeedId;fillSupplierFeedForm(newFeed);setSupplierFeedStatus('New supplier profile created. Select the matching FULL or UPDATE profile, then upload its CSV file.');};
+$('removeSupplierFeed').onclick=async()=>{if(!selectedSupplierFeedId)return;if(!confirm(`Remove the saved settings for "${$('supplierFeedName').value||selectedSupplierFeedId}"? This does not delete products or sync history.`))return;const button=$('removeSupplierFeed');button.disabled=true;try{await api('/api/admin/store/supplier-feed/settings/'+encodeURIComponent(selectedSupplierFeedId),{method:'DELETE'});setSupplierFeedStatus('Feed settings removed. Your product catalogue was not changed.','success');await loadSupplierFeedSettings();}catch(err){setSupplierFeedStatus(err.message||'Could not remove this feed.','error');}finally{button.disabled=false;}};
+$('saveSupplierFeed').onclick=async()=>{const button=$('saveSupplierFeed');button.disabled=true;try{const result=await api('/api/admin/store/supplier-feed/settings',{method:'PUT',body:JSON.stringify(supplierFeedPayload())});setSupplierFeedStatus(result.message||'Feed settings saved.','success');await loadSupplierFeedSettings(selectedSupplierFeedId);}catch(err){setSupplierFeedStatus(err.message||'Could not save feed settings.','error');}finally{button.disabled=false;}};
+$('previewSupplierFeed').onclick=async()=>{
+ const button=$('previewSupplierFeed');
+ if(button.disabled)return;
+ button.disabled=true;
+ $('applySupplierFeed').disabled=true;
+ $('supplierFeedReport').hidden=true;
+ supplierPreviewToken='';
+ setSupplierFeedStatus('Starting supplier feed preview…');
+ try{
+  const file=$('supplierFeedFile').files[0];
+  if(!file)throw new Error('Choose a supplier CSV file first.');
+  const payload=supplierFeedPayload();
+  const form=new FormData();
+  form.append('file',file);
+  Object.entries(payload).forEach(([key,value])=>form.append(key,String(value)));
+  const started=await api('/api/admin/store/supplier-feed/preview',{method:'POST',body:form});
+  let result=started;
+  if(started.pending&&started.jobId){
+   const deadline=Date.now()+180000;
+   let complete=false;
+   while(Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    const poll=await api('/api/admin/store/supplier-feed/preview/'+encodeURIComponent(started.jobId));
+    if(poll.status==='ready'){result=poll.result;complete=true;break;}
+    if(poll.status==='failed')throw new Error(poll.message||'Supplier preview failed.');
+    setSupplierFeedStatus('Downloading supplier feed and comparing SKUs. Please keep this page open…');
+   }
+   if(!complete)throw new Error('The preview is still processing after 3 minutes. Check Render Logs; no products have been changed.');
+  }
+  if(!result||!result.token)throw new Error(result?.message||'The server did not return a completed preview.');
+  supplierPreviewToken=result.token;$('supplierFeedFile').value='';
+  const m=result.summary||{};
+  const metrics=[['New products',m.added||0],['Price changes',m.priceChanged||0],['Stock changes',m.stockChanged||0],['Product info changes',m.detailsChanged||0],['Unchanged',m.unchanged||0],['Skipped',m.skipped||0]];
+  $('supplierFeedReport').innerHTML=`<div class="supplier-sync-report">${metrics.map(([label,value])=>`<div class="supplier-sync-metric"><strong>${Number(value).toLocaleString()}</strong><small>${label}</small></div>`).join('')}</div><div class="supplier-sync-status">Scanned ${Number(m.scanned||0).toLocaleString()} feed rows. Selling prices are calculated from supplier RRP using ${Number($('supplierMarkup').value)||0}% markup. New products are automatically assigned to the closest matching IT Elements department and created as drafts. Existing categories and images are preserved unless the optional product-details update is enabled.</div><div class="supplier-sync-preview"><table><thead><tr><th>Action</th><th>SKU</th><th>Product</th><th>Department</th><th>Current price</th><th>Supplier RRP</th><th>New selling price</th><th>Stock</th><th>Notes</th></tr></thead><tbody>${(result.sample||[]).map(row=>`<tr><td><span class="supplier-sync-badge ${row.action==='update'?'update':row.action==='skip'?'skip':''}">${escapeHtml(row.action||'')}</span></td><td>${escapeHtml(row.sku||'')}</td><td>${escapeHtml(row.name||'')}</td><td>${escapeHtml(row.category||'—')}</td><td>${row.oldPrice===undefined?'—':money(row.oldPrice)}</td><td>${row.supplierRrp===undefined?'—':money(row.supplierRrp)}</td><td>${row.newPrice===undefined?'—':money(row.newPrice)}</td><td>${row.stock===undefined?(row.newStock===undefined?'—':row.newStock):row.stock}</td><td>${escapeHtml(row.reason||'')}</td></tr>`).join('')||'<tr><td colspan="9">No product changes detected.</td></tr>'}</tbody></table></div>`;
+  $('supplierFeedReport').hidden=false;
+  $('applySupplierFeed').disabled=false;
+  setSupplierFeedStatus(result.message||'Preview ready. Review the summary before applying.','success');
+ }catch(err){
+  setSupplierFeedStatus(err.message||'Could not preview the supplier feed.','error');
+ }finally{
+  button.disabled=false;
+ }
+};
+$('applySupplierFeed').onclick=async()=>{if(!supplierPreviewToken)return;const summary=$('supplierFeedReport').textContent||'the previewed changes';if(!confirm(`Apply the reviewed supplier feed changes?\n\n${summary.slice(0,500)}\n\nNew products will be added as drafts. Existing products will not be deleted.`))return;const button=$('applySupplierFeed');button.disabled=true;try{const result=await api('/api/admin/store/supplier-feed/apply',{method:'POST',body:JSON.stringify({token:supplierPreviewToken})});supplierPreviewToken='';const m=result.summary||{};setSupplierFeedStatus(`Sync complete: ${Number(m.added||0)} new products added as drafts, ${Number(m.updated||0)} existing products updated. Price changes: ${Number(m.priceChanged||0)} · Stock changes: ${Number(m.stockChanged||0)} · Skipped: ${Number(m.skipped||0)}.`,'success');$('supplierFeedReport').hidden=true;await load();await loadSupplierFeedHistory();}catch(err){setSupplierFeedStatus(err.message||'Synchronisation failed. Check the catalogue before retrying.','error');}finally{button.disabled=false;}};
+async function loadSupplierFeedHistory(){try{const result=await api('/api/admin/store/supplier-feed/history?feedId='+encodeURIComponent(selectedSupplierFeedId));const runs=result.runs||[];$('supplierFeedHistory').textContent=runs.length?'Recent syncs: '+runs.slice(0,8).map(run=>`${run.feedName||run.supplier||'Supplier'} · ${new Date(run.createdAt).toLocaleString()} — +${run.added} new, ${run.priceChanged} price, ${run.stockChanged} stock, ${run.detailsChanged||0} detail updates` ).join(' | '):'No supplier syncs have been run yet.';}catch(err){$('supplierFeedHistory').textContent=err.message||'Could not load sync history.';}}
+$('refreshSupplierHistory').onclick=loadSupplierFeedHistory;
+loadSupplierFeedSettings();loadSupplierFeedHistory();
+
 $('productImportFile').addEventListener('change',e=>readImportFile(e.target.files[0]));
 $('importDestination').addEventListener('change',()=>{
  const destination=$('importDestination').value==='sale'?'sale':'normal';
@@ -1366,13 +1645,13 @@ $('runImport').onclick=async()=>{
 };
 $('deleteAllProducts').onclick=async()=>{
  if(!products.length){setImportStatus('There are no products to delete.');return;}
- const typed=prompt(`This will permanently delete ALL ${products.length} products from your IT Elements store. This cannot be undone.\\n\\nType DELETE ALL to confirm.`);
+ const typed=prompt(`This will permanently delete ALL ${products.length} products from your IT Elements store. This cannot be undone.\\n\\nExport catalogue CSV first if you need a backup.\\n\\nType DELETE ALL to confirm.`);
  if(typed!=='DELETE ALL'){setImportStatus('Delete-all cancelled.');return;}
  const second=confirm(`Final confirmation: permanently delete all ${products.length} products?`);
  if(!second){setImportStatus('Delete-all cancelled.');return;}
  const button=$('deleteAllProducts');button.disabled=true;
  try{
-  const result=await api('/api/admin/store/products',{method:'DELETE',body:JSON.stringify({confirm:'DELETE ALL'})});
+  const result=await api('/api/admin/store/products',{method:'DELETE',body:JSON.stringify({confirm:'DELETE ALL',expectedCount:products.length})});
   await load();setImportStatus(`${result.deleted||0} products permanently deleted.`, 'success');
  }catch(e){setImportStatus(e.message||'Could not delete all products.','error');}
  finally{button.disabled=false;}
@@ -1393,7 +1672,100 @@ document.querySelectorAll('.department-card').forEach(btn=>btn.addEventListener(
 }));
 
 $('newBtn').onclick=reset;$('resetBtn').onclick=reset;$('search').oninput=render;$('filter').onchange=render;$('refreshBtn').onclick=load;$('imageUrl').addEventListener('input',preview);load();loadOrders();
-</script><script src="/nav-store-global.js?v=20261119-desktop-account-label-v6" defer></script></body></html>
+</script>
+<script id="ite-bulk-click-controller">
+(function(){
+  'use strict';
+  const actionIds = new Set([
+    'publishSelected','draftSelected','deleteSelected','publishAll','draftAll'
+  ]);
+  function status(message, kind){
+    const box=document.getElementById('bulkActionStatus')||document.getElementById('message');
+    if(!box)return;
+    box.textContent=message;
+    box.classList.remove('success','error','ok');
+    if(kind==='success')box.classList.add('success','ok');
+    if(kind==='error')box.classList.add('error');
+  }
+  function getSelected(){
+    return Array.from(document.querySelectorAll('.product-check:checked'))
+      .map(el=>String(el.value||'')).filter(Boolean);
+  }
+  function getAll(){
+    try {
+      if(typeof products!=='undefined' && Array.isArray(products))
+        return products.map(p=>String(p._id||'')).filter(Boolean);
+    } catch(_){}
+    return Array.from(document.querySelectorAll('.product-check'))
+      .map(el=>String(el.value||'')).filter(Boolean);
+  }
+  async function perform(button){
+    const id=button.id;
+    const action=id.startsWith('publish')?'publish':id.startsWith('draft')?'draft':'delete';
+    const all=id==='publishAll'||id==='draftAll';
+    const ids=all?getAll():getSelected();
+    if(!ids.length){
+      status(all?'No products were found to update.':'Select at least one product first.','error');
+      return;
+    }
+    const verb=action==='publish'?'publish':action==='draft'?'move to draft':'permanently delete';
+    if(!window.confirm('Are you sure you want to '+verb+' '+ids.length+' product(s)?'))return;
+
+    const original=button.textContent;
+    const group=Array.from(document.querySelectorAll(
+      '#publishSelected,#draftSelected,#deleteSelected,#publishAll,#draftAll'
+    ));
+    group.forEach(b=>{b.disabled=true;b.setAttribute('aria-busy','true');});
+    button.textContent='Working…';
+    status('Please wait. Updating '+ids.length+' product(s)…','');
+    try{
+      const response=await fetch('/api/admin/store/products/bulk-action',{
+        method:'POST',
+        credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action,ids})
+      });
+      if(response.redirected||response.status===401||response.status===403){
+        window.location.href='/client/login';
+        return;
+      }
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'The server could not complete this action.');
+      const count=action==='delete'?(data.deleted||0):(data.updated||0);
+      status(count+' product(s) '+(action==='publish'?'published':action==='draft'?'moved to draft':'deleted')+'.','success');
+      // Reload the catalogue without depending on the original button callback.
+      try{
+        if(typeof load==='function')await load();
+        else window.location.reload();
+      }catch(_){window.location.reload();}
+    }catch(error){
+      status(error.message||'The action failed. Please try again.','error');
+    }finally{
+      group.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});
+      button.textContent=original;
+    }
+  }
+  document.addEventListener('click',function(event){
+    const button=event.target.closest('button');
+    if(!button||!actionIds.has(button.id))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    perform(button);
+  },true);
+  // Keep selected count and selected-action availability in sync.
+  document.addEventListener('change',function(event){
+    if(!event.target.matches('.product-check,#selectAllProducts'))return;
+    const count=getSelected().length;
+    const counter=document.getElementById('selectedCount');
+    if(counter)counter.textContent=count+' selected';
+    ['publishSelected','draftSelected','deleteSelected'].forEach(id=>{
+      const button=document.getElementById(id);
+      if(button)button.disabled=count===0;
+    });
+  });
+})();
+</script>
+<script src="/nav-store-global.js?v=20261211-login-logout-correct-v2" defer></script></body></html>
 
 <style>
 .import-table .image-cell{min-width:190px;width:190px;vertical-align:top}
