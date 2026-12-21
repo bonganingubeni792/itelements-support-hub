@@ -1533,6 +1533,7 @@ alt=""></noscript>
   <ol class="checkout-progress" aria-label="Checkout steps">
    <li class="current"><strong>Delivery details</strong></li>
    <li><strong>Review order</strong></li>
+   
   </ol>
   <form id="productCheckoutForm" class="checkout-layout">
    <div class="checkout-main">
@@ -1571,9 +1572,11 @@ alt=""></noscript>
      <div class="checkout-total"><span>Products subtotal</span><strong id="checkoutSubtotal">R 0.00</strong></div>
      <div class="checkout-total"><span>Delivery</span><strong id="checkoutDeliveryFee">R 0.00</strong></div>
      <div class="checkout-total grand-total"><span>Order total</span><strong id="checkoutTotal">R 0.00</strong></div>
+     <div class="checkout-note checkout-delivery-info" id="checkoutDeliveryInfo">Delivery is R80 on product subtotals below R755 and free on orders of R755 or more. IT Elements will confirm the delivery arrangement after your order.</div>
+     <div class="checkout-note checkout-payment-info"><strong>Secure payment:</strong> You will be redirected directly to PayFast to choose an available payment method. IT Elements does not collect or store your card details.</div>
      <div class="checkout-stage-actions" id="checkoutReviewActions" hidden>
       <button type="button" class="checkout-secondary-action" id="checkoutEditDetails">← Edit delivery details</button>
-      <button type="button" class="checkout-primary-action" id="checkoutToPayment">Continue to secure payment →</button>
+      <button type="button" class="checkout-primary-action" id="checkoutToPayment">Continue to PayFast →</button>
      </div>
      <div class="checkout-stage-actions" id="checkoutPaymentActions" hidden>
       <button type="button" class="checkout-secondary-action" id="checkoutBackToReview">← Back to review</button>
@@ -2045,33 +2048,18 @@ async function openStoreCart(){
    return;
   }
   $('drawer').classList.add('open');
-  $('drawer').setAttribute('aria-hidden','false');
   renderCart();
  }catch(_){
   window.location.href='/client/login?next='+encodeURIComponent('/store?resumeCart=1');
  }
 }
 $('openCart').onclick=openStoreCart;
-$('closeCart').onclick=()=>{
- $('drawer').classList.remove('open');
- $('drawer').setAttribute('aria-hidden','true');
-};
-$('drawer').onclick=e=>{
- if(e.target===$('drawer')){
-  $('drawer').classList.remove('open');
-  $('drawer').setAttribute('aria-hidden','true');
- }
-};
+$('closeCart').onclick=()=>$('drawer').classList.remove('open');
+$('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').classList.remove('open')};
 $('checkout').onclick=()=>{
  if(!cart.length){alert('Your cart is empty.');return;}
  const invalid=cart.find(item=>{const p=products.find(z=>z._id===item.id);return !p||item.qty>Number(p.stock||0);});
  if(invalid){alert('Please check product availability and quantities before checkout.');return;}
-
- // Close the cart drawer before showing the full-screen checkout.
- // The drawer has its own high stacking order for product browsing,
- // so it must be hidden when checkout opens.
- $('drawer').classList.remove('open');
- $('drawer').setAttribute('aria-hidden','true');
  checkoutMoneySummary();
  $('checkoutError').textContent='';
  $('checkoutModal').classList.add('open');
@@ -2135,16 +2123,9 @@ function checkoutMoneySummary(){
  return {subtotalCents:subtotal,deliveryFeeCents:fee,totalCents:total};
 }
 
-function closeCheckout(){
- $('checkoutModal').classList.remove('open');
- $('checkoutModal').setAttribute('aria-hidden','true');
-}
+function closeCheckout(){ $('checkoutModal').classList.remove('open');$('checkoutModal').setAttribute('aria-hidden','true');}
 document.querySelectorAll('[data-close-checkout]').forEach(el=>el.addEventListener('click',closeCheckout));
-$('checkoutBackToCart').addEventListener('click',()=>{
- closeCheckout();
- $('drawer').classList.add('open');
- $('drawer').setAttribute('aria-hidden','false');
-});
+$('checkoutBackToCart').addEventListener('click',()=>{closeCheckout();$('drawer').classList.add('open');});
 $('deliveryMethod').addEventListener('change',()=>{
  $('deliveryAddressField').style.display='grid';
  $('deliveryAddressField').querySelector('[name="addressLine1"]').required=true;
@@ -2194,7 +2175,7 @@ function updateCheckoutStage(stage){
   checkoutMoneySummary();
  }else{
   title.textContent='Review your order';
-  intro.textContent='Check your products, delivery details and final total, then continue directly to PayFast.';
+  intro.textContent='Check your products, delivery details and final total. Continue to PayFast when everything is correct.';
   renderCheckoutCustomerReview();
   checkoutMoneySummary();
  }
@@ -2209,10 +2190,10 @@ function renderCheckoutCustomerReview(){
   ['Contact',data.get('customerName')],
   ['Email',data.get('email')],
   ['Phone',data.get('phone')],
-  ['Delivery address',[data.get('addressLine1'),data.get('addressLine2'),data.get('suburb'),data.get('city'),data.get('province'),data.get('postalCode')].filter(Boolean).join(', ')]
+  ['Delivery address',[...new Set([data.get('addressLine1'),data.get('addressLine2'),data.get('suburb'),data.get('city'),data.get('province'),data.get('postalCode')].map(value=>String(value||'').trim()).filter(Boolean))].join(', ')]
  ];
  box.hidden=false;
- box.innerHTML='<div class="checkout-review-heading"><div><strong>Delivery & contact</strong><small>Where we will contact you and send your order</small></div><button type="button" id="checkoutEditDetailsInline">Edit details</button></div>'+
+ box.innerHTML='<div class="checkout-review-heading"><div><strong>Delivery & contact</strong><small>We’ll use these details for your order updates and delivery</small></div><button type="button" id="checkoutEditDetailsInline">Edit details</button></div>'+
   fields.map(([label,value],index)=>`<div class="checkout-review-row ${index===3?'checkout-review-address':''}"><span>${esc(label)}</span><strong>${esc(String(value||'—'))}</strong></div>`).join('');
  const edit=$('checkoutEditDetailsInline');
  if(edit)edit.addEventListener('click',()=>updateCheckoutStage(1));
@@ -2240,8 +2221,7 @@ $('checkoutToReview').addEventListener('click',()=>{
 });
 $('checkoutEditDetails').addEventListener('click',()=>updateCheckoutStage(1));
 $('checkoutToPayment').addEventListener('click',()=>{
- // Skip the extra on-site "Secure payment" screen and go straight to PayFast.
- $('productCheckoutForm').requestSubmit();
+ if(validateCheckoutDetails())$('productCheckoutForm').requestSubmit();
 });
 $('checkoutBackToReview').addEventListener('click',()=>updateCheckoutStage(2));
 
@@ -3132,7 +3112,7 @@ renderSyntechBrandStrip();
    Cart button visibly opens it without closing the product being viewed. */
 #drawer.drawer,
 .drawer#drawer {
-  z-index: 90000 !important;
+  z-index: 100200 !important;
 }
 #drawer.drawer.open {
   display: flex !important;
@@ -3142,7 +3122,18 @@ renderSyntechBrandStrip();
 }
 #drawer.drawer .cartpanel {
   position: relative !important;
-  z-index: 90001 !important;
+  z-index: 100201 !important;
   pointer-events: auto !important;
 }
+</style>
+
+<style id="it-elements-checkout-final-polish-v1">
+#checkoutModal .checkout-delivery-info{margin-top:12px;line-height:1.55}
+#checkoutModal .checkout-payment-info{margin-top:8px;line-height:1.55}
+#checkoutModal .checkout-payment-info strong{color:#17191f}
+#checkoutModal .checkout-total.grand-total{background:#fff8f8;border:1px solid #f1dada;border-radius:12px;padding:14px;margin-top:10px}
+#checkoutModal .checkout-total.grand-total strong{color:#e00000;font-size:25px}
+#checkoutModal .checkout-summary-item{min-width:0}
+#checkoutModal .checkout-summary-info{min-width:0}
+#checkoutModal .checkout-product-name{overflow-wrap:anywhere}
 </style>
