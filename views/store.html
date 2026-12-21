@@ -1533,7 +1533,6 @@ alt=""></noscript>
   <ol class="checkout-progress" aria-label="Checkout steps">
    <li class="current"><strong>Delivery details</strong></li>
    <li><strong>Review order</strong></li>
-   <li><strong>Secure payment</strong></li>
   </ol>
   <form id="productCheckoutForm" class="checkout-layout">
    <div class="checkout-main">
@@ -2169,7 +2168,7 @@ checkoutFormElement.noValidate=true;
 let checkoutStage=1;
 const checkoutStageNodes=[...document.querySelectorAll('.checkout-progress li')];
 function updateCheckoutStage(stage){
- checkoutStage=Math.max(1,Math.min(3,stage));
+ checkoutStage=Math.max(1,Math.min(2,stage));
  checkoutStageNodes.forEach((node,index)=>{
   node.classList.toggle('current',index+1===checkoutStage);
   node.classList.toggle('completed',index+1<checkoutStage);
@@ -2181,8 +2180,8 @@ function updateCheckoutStage(stage){
  main.hidden=checkoutStage!==1;
  sidebar.hidden=checkoutStage===1;
  $('checkoutReviewActions').hidden=checkoutStage!==2;
- $('checkoutPaymentActions').hidden=checkoutStage!==3;
- $('payfastSubmit').hidden=checkoutStage!==3;
+ $('checkoutPaymentActions').hidden=true;
+ $('payfastSubmit').hidden=true;
  const title=$('checkoutTitle');
  const intro=$('checkoutModal').querySelector('.checkout-intro');
  if(checkoutStage===1){
@@ -2194,8 +2193,8 @@ function updateCheckoutStage(stage){
   renderCheckoutCustomerReview();
   checkoutMoneySummary();
  }else{
-  title.textContent='Secure payment';
-  intro.textContent='Your order is ready. Confirm the details below before continuing to PayFast.';
+  title.textContent='Review your order';
+  intro.textContent='Check your products, delivery details and final total, then continue directly to PayFast.';
   renderCheckoutCustomerReview();
   checkoutMoneySummary();
  }
@@ -2240,16 +2239,18 @@ $('checkoutToReview').addEventListener('click',()=>{
  if(validateCheckoutDetails())updateCheckoutStage(2);
 });
 $('checkoutEditDetails').addEventListener('click',()=>updateCheckoutStage(1));
-$('checkoutToPayment').addEventListener('click',()=>updateCheckoutStage(3));
+$('checkoutToPayment').addEventListener('click',()=>{
+ // Skip the extra on-site "Secure payment" screen and go straight to PayFast.
+ $('productCheckoutForm').requestSubmit();
+});
 $('checkoutBackToReview').addEventListener('click',()=>updateCheckoutStage(2));
 
 $('productCheckoutForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const button=$('payfastSubmit'),error=$('checkoutError');
  error.textContent='';
- if(checkoutStage!==3){
-  if(checkoutStage===1&&validateCheckoutDetails())updateCheckoutStage(2);
-  else if(checkoutStage===2)updateCheckoutStage(3);
+ if(checkoutStage===1){
+  if(validateCheckoutDetails())updateCheckoutStage(2);
   return;
  }
  if(!validateCheckoutDetails())return;
