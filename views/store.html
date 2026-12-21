@@ -2046,18 +2046,33 @@ async function openStoreCart(){
    return;
   }
   $('drawer').classList.add('open');
+  $('drawer').setAttribute('aria-hidden','false');
   renderCart();
  }catch(_){
   window.location.href='/client/login?next='+encodeURIComponent('/store?resumeCart=1');
  }
 }
 $('openCart').onclick=openStoreCart;
-$('closeCart').onclick=()=>$('drawer').classList.remove('open');
-$('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').classList.remove('open')};
+$('closeCart').onclick=()=>{
+ $('drawer').classList.remove('open');
+ $('drawer').setAttribute('aria-hidden','true');
+};
+$('drawer').onclick=e=>{
+ if(e.target===$('drawer')){
+  $('drawer').classList.remove('open');
+  $('drawer').setAttribute('aria-hidden','true');
+ }
+};
 $('checkout').onclick=()=>{
  if(!cart.length){alert('Your cart is empty.');return;}
  const invalid=cart.find(item=>{const p=products.find(z=>z._id===item.id);return !p||item.qty>Number(p.stock||0);});
  if(invalid){alert('Please check product availability and quantities before checkout.');return;}
+
+ // Close the cart drawer before showing the full-screen checkout.
+ // The drawer has its own high stacking order for product browsing,
+ // so it must be hidden when checkout opens.
+ $('drawer').classList.remove('open');
+ $('drawer').setAttribute('aria-hidden','true');
  checkoutMoneySummary();
  $('checkoutError').textContent='';
  $('checkoutModal').classList.add('open');
@@ -2121,9 +2136,16 @@ function checkoutMoneySummary(){
  return {subtotalCents:subtotal,deliveryFeeCents:fee,totalCents:total};
 }
 
-function closeCheckout(){ $('checkoutModal').classList.remove('open');$('checkoutModal').setAttribute('aria-hidden','true');}
+function closeCheckout(){
+ $('checkoutModal').classList.remove('open');
+ $('checkoutModal').setAttribute('aria-hidden','true');
+}
 document.querySelectorAll('[data-close-checkout]').forEach(el=>el.addEventListener('click',closeCheckout));
-$('checkoutBackToCart').addEventListener('click',()=>{closeCheckout();$('drawer').classList.add('open');});
+$('checkoutBackToCart').addEventListener('click',()=>{
+ closeCheckout();
+ $('drawer').classList.add('open');
+ $('drawer').setAttribute('aria-hidden','false');
+});
 $('deliveryMethod').addEventListener('change',()=>{
  $('deliveryAddressField').style.display='grid';
  $('deliveryAddressField').querySelector('[name="addressLine1"]').required=true;
@@ -3109,7 +3131,7 @@ renderSyntechBrandStrip();
    Cart button visibly opens it without closing the product being viewed. */
 #drawer.drawer,
 .drawer#drawer {
-  z-index: 100200 !important;
+  z-index: 90000 !important;
 }
 #drawer.drawer.open {
   display: flex !important;
@@ -3119,7 +3141,7 @@ renderSyntechBrandStrip();
 }
 #drawer.drawer .cartpanel {
   position: relative !important;
-  z-index: 100201 !important;
+  z-index: 90001 !important;
   pointer-events: auto !important;
 }
 </style>
