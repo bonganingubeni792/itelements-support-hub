@@ -297,6 +297,7 @@ body{background:#f5f6f8}
   <div class="brand"><img src="/assets/itel-support-icon.png?v=3" alt="IT Elements logo"></div>
   <nav class="side-nav" aria-label="Admin navigation">
     <a class="active" href="#dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+    <a href="#business-command-centre"><span class="nav-icon">▦</span><span>Business command centre</span></a>
     <a href="/admin/store"><span class="nav-icon">▣</span><span>Store Management</span></a>
     <a href="#tickets-section"><span class="nav-icon">♧</span><span>Support Tickets</span><span class="nav-count" id="side-ticket-count">0</span></a>
     <a href="#onsite-section"><span class="nav-icon">♦</span><span>On-Site Visits</span></a>
@@ -324,6 +325,33 @@ body{background:#f5f6f8}
       <a href="/client/logout" class="logout-btn">Log Out 🔒</a>
     </div>
   </header>
+
+<section class="dashboard-card" id="business-command-centre" style="margin:0 0 18px">
+ <h2 class="card-title">Business command centre</h2>
+ <p class="note">Your central starting point for store operations, customers, support, billing and business performance.</p>
+ <div class="it-command-grid">
+  <a class="it-command-tile" href="#itBusinessOverview"><span class="it-command-icon">▥</span><strong>Business performance</strong><small>Store revenue, paid orders and support workload</small></a>
+  <a class="it-command-tile" href="/admin/store"><span class="it-command-icon">▣</span><strong>Store and stock</strong><small>Products, catalogue and store orders</small></a>
+  <a class="it-command-tile" href="#tickets-section"><span class="it-command-icon">♧</span><strong>IT support desk</strong><small>Open tickets and customer support requests</small></a>
+  <a class="it-command-tile" href="#onsite-section"><span class="it-command-icon">⌖</span><strong>On-site jobs</strong><small>Visit requests and scheduled work</small></a>
+  <a class="it-command-tile" href="#active-section"><span class="it-command-icon">♙</span><strong>Subscriptions</strong><small>Manage active customer plans</small></a>
+  <a class="it-command-tile" href="#inactive-section"><span class="it-command-icon">◎</span><strong>Customer accounts</strong><small>Review registered accounts</small></a>
+  <a class="it-command-tile" href="/invoice-maker.html"><span class="it-command-icon">▤</span><strong>Invoices and quotations</strong><small>Create customer invoices and quotes</small></a>
+  <a class="it-command-tile" href="#history-section"><span class="it-command-icon">◷</span><strong>Work history</strong><small>Completed jobs and previous activity</small></a>
+  <a class="it-command-tile" href="#reviews-section"><span class="it-command-icon">★</span><strong>Customer reviews</strong><small>Review and manage customer feedback</small></a>
+  <a class="it-command-tile" href="#settings-section"><span class="it-command-icon">⚙</span><strong>Business settings</strong><small>Existing admin settings and controls</small></a>
+ </div>
+</section>
+<style id="it-business-command-centre">
+.it-command-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
+.it-command-tile{display:flex;flex-direction:column;gap:7px;min-height:116px;padding:15px;border:1px solid #e7e7e7;border-radius:12px;background:#fff;color:#17191f;text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
+.it-command-tile:hover{border-color:#e00000;transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,20,20,.07)}
+.it-command-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#fff0f0;color:#e00000;font-size:19px;font-weight:800}
+.it-command-tile strong{font-size:14px}
+.it-command-tile small{font-size:12px;color:#68707c;line-height:1.45}
+</style>
+
+
 <nav class="workspace-switch" aria-label="Admin workspaces">
 <a class="workspace-tab active" href="/admin" aria-current="page"><span class="workspace-symbol">⌂</span><span><strong>Online Support</strong><small>Tickets, clients &amp; service operations</small></span><span class="workspace-state">ACTIVE</span></a>
 <a class="workspace-tab" href="/admin/store"><span class="workspace-symbol store-symbol">▣</span><span><strong>Store</strong><small>Products, pricing &amp; inventory</small></span><span class="workspace-arrow">↗</span></a>
