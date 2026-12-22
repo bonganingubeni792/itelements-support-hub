@@ -475,5 +475,38 @@ body{background:#f5f6f8}
   loadNotifications();setInterval(loadNotifications,20000);loadAdminData();setInterval(loadAdminData,30000);
 })();
 </script>
+
+<section class="admin-card" id="itBusinessOverview" style="margin:22px 0;padding:20px;border:1px solid #e5e7eb;border-radius:16px;background:#fff">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div><h2 style="margin:0;color:#17191f">Business overview</h2><p style="margin:5px 0 0;color:#667085">Store performance and support workload at a glance.</p></div>
+  <button type="button" id="itBusinessOverviewRefresh" style="background:#e00000;color:#fff;border:0;border-radius:9px;padding:10px 15px;cursor:pointer">Refresh overview</button>
+ </div>
+ <div id="itBusinessOverviewStatus" style="margin:12px 0;color:#667085">Loading business overview…</div>
+ <div id="itBusinessOverviewCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px"></div>
+ <div id="itBusinessOverviewBreakdown" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"></div>
+</section>
+<script>
+(function(){
+ const status=document.getElementById('itBusinessOverviewStatus');
+ const cards=document.getElementById('itBusinessOverviewCards');
+ const breakdown=document.getElementById('itBusinessOverviewBreakdown');
+ const money=cents=>'R '+(Number(cents||0)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+ function card(label,value){return '<div style="padding:15px;border:1px solid #ececec;border-radius:12px;background:#fffafa"><div style="font-size:13px;color:#667085">'+label+'</div><strong style="display:block;font-size:24px;color:#e00000;margin-top:6px">'+value+'</strong></div>'}
+ function list(title,obj){return '<div style="padding:14px;border:1px solid #ececec;border-radius:12px"><strong>'+title+'</strong><div style="margin-top:8px;line-height:1.9">'+Object.entries(obj||{}).map(([k,v])=>'<div style="display:flex;justify-content:space-between;gap:10px"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div></div>'}
+ async function load(){
+  status.textContent='Loading business overview…';
+  try{
+   const response=await fetch('/api/admin/business-overview',{credentials:'same-origin'});
+   const data=await response.json();
+   if(!response.ok||!data.success)throw new Error(data.message||'Unable to load overview');
+   cards.innerHTML=card('Paid store orders',data.store.paidOrders)+card('Pending payments',data.store.pendingOrders)+card('Store revenue',money(data.store.revenueCents))+card('Support statuses',Object.values(data.support||{}).reduce((n,v)=>n+Number(v||0),0));
+   breakdown.innerHTML=list('Order fulfilment',data.store.fulfilment)+list('Support workload',data.support);
+   status.textContent='Updated '+new Date(data.generatedAt).toLocaleString();
+  }catch(error){status.textContent=error.message+' — check that you are signed in as an administrator.'}
+ }
+ document.getElementById('itBusinessOverviewRefresh')?.addEventListener('click',load);
+ load();
+})();
+</script>
 </body>
 </html>
