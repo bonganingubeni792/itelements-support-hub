@@ -1502,6 +1502,11 @@ alt=""></noscript>
     <option value="">All departments</option>
   </select>
 </section>
+<section class="store-personal-lists" aria-label="Your saved products">
+ <div class="store-list-heading"><div><span class="toolbar-kicker">YOUR SHORTLIST</span><h3>Saved products</h3><p>Keep products here while you compare your options.</p></div><span id="wishlistCount" class="store-list-count">0 saved</span></div>
+ <div id="wishlistProducts" class="store-mini-products"><p class="store-list-empty">You have not saved any products yet. Open a product and choose Save to wishlist.</p></div>
+ <div id="recentProductsWrap" hidden><div class="store-list-heading recent-heading"><div><h3>Recently viewed</h3><p>Pick up where you left off.</p></div></div><div id="recentProducts" class="store-mini-products"></div></div>
+</section>
 <div class="catalogue-layout">
   <aside class="department-sidebar" aria-label="Shop by department">
     <h3>Shop by Department</h3>
@@ -1533,7 +1538,6 @@ alt=""></noscript>
   <ol class="checkout-progress" aria-label="Checkout steps">
    <li class="current"><strong>Delivery details</strong></li>
    <li><strong>Review order</strong></li>
-   
   </ol>
   <form id="productCheckoutForm" class="checkout-layout">
    <div class="checkout-main">
@@ -1572,8 +1576,6 @@ alt=""></noscript>
      <div class="checkout-total"><span>Products subtotal</span><strong id="checkoutSubtotal">R 0.00</strong></div>
      <div class="checkout-total"><span>Delivery</span><strong id="checkoutDeliveryFee">R 0.00</strong></div>
      <div class="checkout-total grand-total"><span>Order total</span><strong id="checkoutTotal">R 0.00</strong></div>
-     <div class="checkout-note checkout-delivery-info" id="checkoutDeliveryInfo">Delivery is R80 on product subtotals below R755 and free on orders of R755 or more. IT Elements will confirm the delivery arrangement after your order.</div>
-     <div class="checkout-note checkout-payment-info"><strong>Secure payment:</strong> You will be redirected directly to PayFast to choose an available payment method. IT Elements does not collect or store your card details.</div>
      <div class="checkout-stage-actions" id="checkoutReviewActions" hidden>
       <button type="button" class="checkout-secondary-action" id="checkoutEditDetails">← Edit delivery details</button>
       <button type="button" class="checkout-primary-action" id="checkoutToPayment">Continue to PayFast →</button>
@@ -1630,6 +1632,27 @@ document.addEventListener('click',event=>{
 });
 
 let products=[];
+const WISHLIST_KEY='itelements_store_wishlist_v1';
+const RECENT_KEY='itelements_store_recent_v1';
+function readProductIds(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,30):[];}catch(_){return [];}}
+let wishlistIds=readProductIds(WISHLIST_KEY);
+let recentIds=readProductIds(RECENT_KEY);
+function saveProductIds(){localStorage.setItem(WISHLIST_KEY,JSON.stringify(wishlistIds));localStorage.setItem(RECENT_KEY,JSON.stringify(recentIds));}
+function productMiniCard(p,mode){
+ const image=p.imageUrl||(Array.isArray(p.images)?p.images.find(Boolean):'');
+ return `<article class="store-mini-card"><button type="button" class="store-mini-open" onclick="showProduct('${esc(p._id)}')" aria-label="View ${esc(p.name)}">${image?`<img src="${esc(image)}" alt="" loading="lazy">`:'<span class="store-mini-placeholder">📦</span>'}<span class="store-mini-copy"><strong>${esc(p.name)}</strong><b>${money(p.price)}</b></span></button>${mode==='wishlist'?`<button type="button" class="store-mini-remove" onclick="removeWishlist('${esc(p._id)}')" aria-label="Remove ${esc(p.name)} from wishlist">Remove</button>`:''}</article>`;
+}
+function renderSavedProducts(){
+ const wish=products.filter(p=>wishlistIds.includes(String(p._id)));
+ const recent=recentIds.map(id=>products.find(p=>String(p._id)===id)).filter(Boolean);
+ const host=$('wishlistProducts'),count=$('wishlistCount'),recentWrap=$('recentProductsWrap'),recentHost=$('recentProducts');
+ if(count)count.textContent=`${wish.length} saved`;
+ if(host)host.innerHTML=wish.length?wish.map(p=>productMiniCard(p,'wishlist')).join(''):'<p class="store-list-empty">You have not saved any products yet. Open a product and choose Save to wishlist.</p>';
+ if(recentWrap)recentWrap.hidden=!recent.length;
+ if(recentHost)recentHost.innerHTML=recent.map(p=>productMiniCard(p,'recent')).join('');
+}
+window.toggleWishlist=id=>{const key=String(id);wishlistIds=wishlistIds.includes(key)?wishlistIds.filter(x=>x!==key):[key,...wishlistIds].slice(0,30);saveProductIds();renderSavedProducts();const button=$('detailWishlist');if(button&&activeProductId===key)button.textContent=wishlistIds.includes(key)?'♥ Saved to wishlist':'♡ Save to wishlist';};
+window.removeWishlist=id=>{wishlistIds=wishlistIds.filter(x=>x!==String(id));saveProductIds();renderSavedProducts();};
 // Keep carts separate for guests and for each signed-in customer on shared devices.
 let CART_STORAGE_KEY='itelements_store_cart_guest_v2';
 function readSavedCart(key=CART_STORAGE_KEY){
@@ -1865,7 +1888,8 @@ window.showProduct=async id=>{
   }
  }
  detailQuantity=1;
- $('productModalContent').innerHTML=`<div class="product-detail-left"><div class="product-detail-image">${image}</div></div><div class="product-detail-copy"><div class="category">${esc(p.category||'Technology')}</div><h2 id="detailName">${esc(p.name)}</h2><div class="product-detail-price">${money(p.price)} ${p.compareAtPrice>p.price?`<small style="font-size:14px;color:#999;text-decoration:line-through">${money(p.compareAtPrice)}</small>`:''}</div><div class="detail-meta"><span class="detail-pill">SKU: ${esc(p.sku||'On request')}</span><span class="detail-pill">${Number(p.stock)>0?'In stock':'Check availability'}</span></div><div class="detail-qty" aria-label="Choose product quantity"><span>Quantity</span><button type="button" id="detailQtyMinus" onclick="changeDetailQty(-1)" aria-label="Decrease quantity" disabled>−</button><input id="detailQtyInput" type="number" inputmode="numeric" min="1" max="${Math.max(1,Number(p.stock)||1)}" value="1" aria-label="Product quantity" onchange="setDetailQty(this.value)" oninput="setDetailQty(this.value)" ${Number(p.stock)>0?'':'disabled'}><button type="button" id="detailQtyPlus" onclick="changeDetailQty(1)" aria-label="Increase quantity" ${Number(p.stock)>1?'':'disabled'}>+</button><small id="detailStockHint">${Number(p.stock)>0?`${Number(p.stock)} available`:'Currently unavailable'}</small></div><div class="product-detail-actions"><button type="button" onclick="addDetailToCart('${p._id}')" ${Number(p.stock)>0?'':'disabled'}>Add to cart</button><button type="button" class="buy-now" onclick="buyDetailNow('${p._id}')" ${Number(p.stock)>0?'':'disabled'}>Buy now</button><button type="button" class="secondary" onclick="askAboutProduct('${p._id}')">Ask about product</button></div><div class="detail-section"><details><summary>Delivery information</summary><div class="detail-description"><strong>Estimated delivery: 3–5 business days.</strong><br>Delivery times may vary depending on your location and product availability. We will confirm your order and delivery arrangements after checkout. Contact IT Elements if you need help checking product compatibility.</div></details></div><div class="detail-section"><button type="button" class="filter-reset" style="height:38px" onclick="copyProductLink('${p._id}')">Copy product link</button></div></div><div class="detail-section detail-description-under-image detail-description-full"><details open><summary>Product description & details</summary><div class="detail-description">${renderSafeProductDescription(p.description)}</div></details></div>`;
+ $('productModalContent').innerHTML=`<div class="product-detail-left"><div class="product-detail-image">${image}</div></div><div class="product-detail-copy"><div class="category">${esc(p.category||'Technology')}</div><h2 id="detailName">${esc(p.name)}</h2><div class="product-detail-price">${money(p.price)} ${p.compareAtPrice>p.price?`<small style="font-size:14px;color:#999;text-decoration:line-through">${money(p.compareAtPrice)}</small>`:''}</div><div class="detail-meta"><span class="detail-pill">SKU: ${esc(p.sku||'On request')}</span><span class="detail-pill">${Number(p.stock)>0?'In stock':'Check availability'}</span></div><div class="detail-qty" aria-label="Choose product quantity"><span>Quantity</span><button type="button" id="detailQtyMinus" onclick="changeDetailQty(-1)" aria-label="Decrease quantity" disabled>−</button><input id="detailQtyInput" type="number" inputmode="numeric" min="1" max="${Math.max(1,Number(p.stock)||1)}" value="1" aria-label="Product quantity" onchange="setDetailQty(this.value)" oninput="setDetailQty(this.value)" ${Number(p.stock)>0?'':'disabled'}><button type="button" id="detailQtyPlus" onclick="changeDetailQty(1)" aria-label="Increase quantity" ${Number(p.stock)>1?'':'disabled'}>+</button><small id="detailStockHint">${Number(p.stock)>0?`${Number(p.stock)} available`:'Currently unavailable'}</small></div><div class="product-detail-actions"><button type="button" onclick="addDetailToCart('${p._id}')" ${Number(p.stock)>0?'':'disabled'}>Add to cart</button><button type="button" class="buy-now" onclick="buyDetailNow('${p._id}')" ${Number(p.stock)>0?'':'disabled'}>Buy now</button><button type="button" class="secondary" onclick="askAboutProduct('${p._id}')">Ask about product</button><button type="button" class="secondary" id="detailWishlist" onclick="toggleWishlist('${p._id}')">${wishlistIds.includes(String(p._id))?'♥ Saved to wishlist':'♡ Save to wishlist'}</button></div><div class="detail-section"><details><summary>Delivery information</summary><div class="detail-description"><strong>Estimated delivery: 3–5 business days.</strong><br>Delivery times may vary depending on your location and product availability. We will confirm your order and delivery arrangements after checkout. Contact IT Elements if you need help checking product compatibility.</div></details></div><div class="detail-section"><button type="button" class="filter-reset" style="height:38px" onclick="copyProductLink('${p._id}')">Copy product link</button></div></div><div class="detail-section detail-description-under-image detail-description-full"><details open><summary>Product description & details</summary><div class="detail-description">${renderSafeProductDescription(p.description)}</div></details></div>`;
+ recentIds=[String(p._id),...recentIds.filter(x=>x!==String(p._id))].slice(0,8);saveProductIds();renderSavedProducts();
  $('productModal').classList.add('open');$('productModal').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
 };
 window.changeDetailQty=delta=>{
@@ -2175,7 +2199,7 @@ function updateCheckoutStage(stage){
   checkoutMoneySummary();
  }else{
   title.textContent='Review your order';
-  intro.textContent='Check your products, delivery details and final total. Continue to PayFast when everything is correct.';
+  intro.textContent='Check your products, delivery details and final total, then continue directly to PayFast.';
   renderCheckoutCustomerReview();
   checkoutMoneySummary();
  }
@@ -2190,10 +2214,10 @@ function renderCheckoutCustomerReview(){
   ['Contact',data.get('customerName')],
   ['Email',data.get('email')],
   ['Phone',data.get('phone')],
-  ['Delivery address',[...new Set([data.get('addressLine1'),data.get('addressLine2'),data.get('suburb'),data.get('city'),data.get('province'),data.get('postalCode')].map(value=>String(value||'').trim()).filter(Boolean))].join(', ')]
+  ['Delivery address',[data.get('addressLine1'),data.get('addressLine2'),data.get('suburb'),data.get('city'),data.get('province'),data.get('postalCode')].filter(Boolean).join(', ')]
  ];
  box.hidden=false;
- box.innerHTML='<div class="checkout-review-heading"><div><strong>Delivery & contact</strong><small>We’ll use these details for your order updates and delivery</small></div><button type="button" id="checkoutEditDetailsInline">Edit details</button></div>'+
+ box.innerHTML='<div class="checkout-review-heading"><div><strong>Delivery & contact</strong><small>Where we will contact you and send your order</small></div><button type="button" id="checkoutEditDetailsInline">Edit details</button></div>'+
   fields.map(([label,value],index)=>`<div class="checkout-review-row ${index===3?'checkout-review-address':''}"><span>${esc(label)}</span><strong>${esc(String(value||'—'))}</strong></div>`).join('');
  const edit=$('checkoutEditDetailsInline');
  if(edit)edit.addEventListener('click',()=>updateCheckoutStage(1));
@@ -2220,9 +2244,7 @@ $('checkoutToReview').addEventListener('click',()=>{
  if(validateCheckoutDetails())updateCheckoutStage(2);
 });
 $('checkoutEditDetails').addEventListener('click',()=>updateCheckoutStage(1));
-$('checkoutToPayment').addEventListener('click',()=>{
- if(validateCheckoutDetails())$('productCheckoutForm').requestSubmit();
-});
+$('checkoutToPayment').addEventListener('click',()=>{if(validateCheckoutDetails())$('productCheckoutForm').requestSubmit();});
 $('checkoutBackToReview').addEventListener('click',()=>updateCheckoutStage(2));
 
 $('productCheckoutForm').addEventListener('submit',async event=>{
@@ -2387,6 +2409,7 @@ async function load(){
  saveCart();
  currentProductPage=1;
  render();
+ try{renderSavedProducts();}catch(error){console.warn('Saved product lists could not be rendered:',error);}
  try{renderCart();}catch(error){console.warn('Cart panel render failed:',error);}
  try{renderChatList();}catch(error){console.warn('Chat list render failed:',error);}
  const requestedProduct=new URLSearchParams(location.search).get('product');
@@ -3127,13 +3150,18 @@ renderSyntechBrandStrip();
 }
 </style>
 
-<style id="it-elements-checkout-final-polish-v1">
-#checkoutModal .checkout-delivery-info{margin-top:12px;line-height:1.55}
-#checkoutModal .checkout-payment-info{margin-top:8px;line-height:1.55}
-#checkoutModal .checkout-payment-info strong{color:#17191f}
-#checkoutModal .checkout-total.grand-total{background:#fff8f8;border:1px solid #f1dada;border-radius:12px;padding:14px;margin-top:10px}
-#checkoutModal .checkout-total.grand-total strong{color:#e00000;font-size:25px}
-#checkoutModal .checkout-summary-item{min-width:0}
-#checkoutModal .checkout-summary-info{min-width:0}
-#checkoutModal .checkout-product-name{overflow-wrap:anywhere}
+<style id="ite-store-personal-lists-v1">
+.store-personal-lists{margin:18px 0 26px;padding:18px;border:1px solid #e7e8eb;border-radius:16px;background:#fff}
+.store-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.store-list-heading h3{margin:3px 0;font-size:19px;color:#17191f}.store-list-heading p{margin:3px 0;color:#737985;font-size:13px}
+.store-list-count{border-radius:999px;background:#fff1f1;color:#b00000;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+.store-mini-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.store-mini-card{display:flex;align-items:center;gap:8px;min-width:0;border:1px solid #eceef1;border-radius:12px;padding:8px;background:#fff}
+.store-mini-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit;padding:0}
+.store-mini-open img,.store-mini-placeholder{width:58px;height:58px;object-fit:contain;border-radius:8px;background:#f7f8fa;flex:0 0 58px}
+.store-mini-placeholder{display:grid;place-items:center;font-size:25px}.store-mini-copy{display:grid;gap:5px;min-width:0}.store-mini-copy strong{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.store-mini-copy b{font-size:13px;color:#e00000}
+.store-mini-remove{border:0;background:transparent;color:#b00000;font-size:11px;font-weight:700;cursor:pointer}.store-list-empty{font-size:13px;color:#737985;margin:4px 0 8px}.recent-heading{margin-top:20px}
+#checkoutModal .checkout-progress li:nth-child(3){display:none}
+#checkoutModal .checkout-stage-actions #checkoutToPayment{min-width:190px}
+@media(max-width:640px){.store-personal-lists{padding:13px;margin:14px 0}.store-mini-products{grid-template-columns:1fr}.store-mini-card{padding:7px}}
 </style>
