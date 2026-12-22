@@ -1379,6 +1379,59 @@ app.patch('/api/admin/store/orders/:id/fulfilment', checkAdminAuth, async (req, 
     }
 });
 
+
+// CUSTOMER: View the signed-in customer's store orders and fulfilment progress.
+app.get('/api/client/store-orders', checkUserAuth, async (req, res) => {
+    try {
+        const email = normaliseEmail(req.session.user?.email || req.session.userEmail || '');
+        if (!email) return res.status(401).json({ success: false, message: 'Please sign in again.' });
+        const orders = await PayFastPurchase.find({
+            purchaseType: 'storeOrder',
+            userEmail: email
+        }).select('paymentId orderDetails amount status paidAt createdAt fulfilmentStatus')
+          .sort({ createdAt: -1 }).limit(100).lean();
+        return res.json({ success: true, orders });
+    } catch (err) {
+        console.error('Customer store orders error:', err.message);
+        return res.status(500).json({ success: false, message: 'Could not load your orders.' });
+    }
+});
+
+// ADMIN: Business overview for store sales, order pipeline and support workload.
+app.get('/api/admin/business-overview', checkAdminAuth, async (req, res) => {
+    try {
+        const [paidOrders, pendingOrders, fulfilment, tickets, paidRevenue] = await Promise.all([
+            PayFastPurchase.countDocuments({ purchaseType: 'storeOrder', status: 'paid' }),
+            PayFastPurchase.countDocuments({ purchaseType: 'storeOrder', status: 'pending' }),
+            PayFastPurchase.aggregate([
+                { $match: { purchaseType: 'storeOrder', status: 'paid' } },
+                { $group: { _id: '$fulfilmentStatus', count: { $sum: 1 } } }
+            ]),
+            SupportRequest.aggregate([
+                { $group: { _id: '$status', count: { $sum: 1 } } }
+            ]),
+            PayFastPurchase.aggregate([
+                { $match: { purchaseType: 'storeOrder', status: 'paid' } },
+                { $group: { _id: null, totalCents: { $sum: '$amount' } } }
+            ])
+        ]);
+        return res.json({
+            success: true,
+            generatedAt: new Date().toISOString(),
+            store: {
+                paidOrders,
+                pendingOrders,
+                revenueCents: Number(paidRevenue[0]?.totalCents || 0),
+                fulfilment: Object.fromEntries(fulfilment.map(row => [row._id || 'new', row.count]))
+            },
+            support: Object.fromEntries(tickets.map(row => [row._id || 'Unknown', row.count]))
+        });
+    } catch (err) {
+        console.error('Admin business overview error:', err.message);
+        return res.status(500).json({ success: false, message: 'Could not load business overview.' });
+    }
+});
+
 // Syntech supplier feed helpers. Only HTTPS URLs on Syntech-owned domains are accepted.
 function validateSyntechFeedUrl(value) {
     let parsed;
