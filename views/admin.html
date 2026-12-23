@@ -342,6 +342,52 @@ body{background:#f5f6f8}
   <a class="it-command-tile" href="#settings-section"><span class="it-command-icon">⚙</span><strong>Business settings</strong><small>Existing admin settings and controls</small></a>
  </div>
 </section>
+
+<section class="dashboard-card" id="itStoreOperations" style="margin:0 0 18px">
+ <h2 class="card-title">Store operations tools</h2>
+ <p class="note">Calculate product gross profit and review incoming business requests.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+  <div style="border:1px solid #e8e8e8;border-radius:12px;padding:14px">
+   <strong>Product profit calculator</strong>
+   <p class="note">Enter supplier cost and selling price. Results exclude payment fees, delivery, tax and overheads.</p>
+   <label style="display:block;font-size:12px;margin:8px 0">Supplier cost (R)<input id="itProfitCost" type="number" min="0" step="0.01" style="display:block;width:100%;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
+   <label style="display:block;font-size:12px;margin:8px 0">Selling price (R)<input id="itProfitPrice" type="number" min="0" step="0.01" style="display:block;width:100%;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
+   <button type="button" id="itProfitCalculate" class="refresh-btn">Calculate profit</button>
+   <div id="itProfitResult" style="margin-top:10px;font-weight:800;color:#e00000" aria-live="polite">Enter both amounts.</div>
+  </div>
+  <div style="border:1px solid #e8e8e8;border-radius:12px;padding:14px">
+   <strong>Business enquiries</strong>
+   <p class="note">Recent bulk quotation requests and warranty registrations.</p>
+   <div id="itStoreEnquiryStatus" class="note">Loading…</div>
+   <div id="itStoreEnquiryCounts" style="font-size:13px;line-height:1.9"></div>
+  </div>
+ </div>
+</section>
+<script id="itStoreOperationsAdmin">
+(function(){
+ const cost=document.getElementById('itProfitCost'),price=document.getElementById('itProfitPrice'),result=document.getElementById('itProfitResult');
+ document.getElementById('itProfitCalculate')?.addEventListener('click',()=>{
+  const c=Number(cost.value),p=Number(price.value);
+  if(!cost.value||!price.value||!Number.isFinite(c)||!Number.isFinite(p)||c<0||p<0){result.textContent='Enter valid positive amounts.';return;}
+  const gross=p-c,margin=p>0?(gross/p)*100:0,markup=c>0?(gross/c)*100:0;
+  result.textContent='Gross profit: R '+gross.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})+' · Margin: '+margin.toFixed(1)+'% · Markup: '+markup.toFixed(1)+'%';
+ });
+ async function load(){
+  const status=document.getElementById('itStoreEnquiryStatus'),counts=document.getElementById('itStoreEnquiryCounts');
+  try{
+   const [q,w]=await Promise.all([
+    fetch('/api/admin/store/quotes',{credentials:'same-origin'}).then(r=>r.json()),
+    fetch('/api/admin/store/warranties',{credentials:'same-origin'}).then(r=>r.json())
+   ]);
+   if(!q.success||!w.success)throw new Error('Could not load enquiries');
+   status.textContent='Latest records from the store';
+   counts.innerHTML='<div><b>'+q.quotes.length+'</b> quotation requests</div><div><b>'+w.warranties.length+'</b> warranty registrations</div>';
+  }catch(e){status.textContent=e.message+' — administrator access required.';}
+ }
+ load();
+})();
+</script>
+
 <style id="it-business-command-centre">
 .it-command-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
 .it-command-tile{display:flex;flex-direction:column;gap:7px;min-height:116px;padding:15px;border:1px solid #e7e7e7;border-radius:12px;background:#fff;color:#17191f;text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}

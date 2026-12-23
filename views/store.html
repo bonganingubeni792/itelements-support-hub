@@ -1512,6 +1512,24 @@ alt=""></noscript>
   <a href="#catalogue">Browse all products</a>
  </div>
 </section>
+<section class="it-store-tools" aria-label="Shopping tools">
+ <details>
+  <summary>Compare products <span>Compare up to 4 products side by side</span></summary>
+  <div id="itComparePanel"><p class="it-tool-muted">Choose Compare on product cards to add products here.</p></div>
+ </details>
+ <details>
+  <summary>Track an order <span>Check payment and delivery progress</span></summary>
+  <form id="itTrackOrderForm" class="it-tool-form"><label>Order reference<input name="paymentId" required placeholder="Your order reference"></label><label>Checkout email<input name="email" type="email" required placeholder="Email used at checkout"></label><button type="submit">Track order</button></form><div id="itTrackOrderResult" aria-live="polite"></div>
+ </details>
+ <details>
+  <summary>Request a business quotation <span>Bulk orders and company purchases</span></summary>
+  <form id="itQuoteForm" class="it-tool-form"><label>Your name<input name="name" required maxlength="100"></label><label>Email<input name="email" type="email" required></label><label>Phone<input name="phone" type="tel"></label><label>Company<input name="company" maxlength="120"></label><label>Products and quantities<textarea name="itemsText" required placeholder="Example: 5 x Dell laptops&#10;2 x monitors"></textarea></label><label>Additional details<textarea name="notes" placeholder="Budget, delivery area or requirements"></textarea></label><button type="submit">Request quotation</button></form><div id="itQuoteResult" aria-live="polite"></div>
+ </details>
+ <details>
+  <summary>Register a product warranty <span>Register a product purchased from IT Elements</span></summary>
+  <form id="itWarrantyForm" class="it-tool-form"><label>Order reference<input name="orderPaymentId" required></label><label>Checkout email<input name="email" type="email" required></label><label>Product name<input name="productName" required></label><label>Product ID <span>(optional)</span><input name="productId"></label><label>Serial number<input name="serialNumber" required></label><button type="submit">Register warranty</button></form><div id="itWarrantyResult" aria-live="polite"></div>
+ </details>
+</section>
 <div class="catalogue-layout">
   <aside class="department-sidebar" aria-label="Shop by department">
     <h3>Shop by Department</h3>
@@ -1777,7 +1795,7 @@ function render(){
  document.querySelectorAll('.collection-tab').forEach(b=>b.classList.toggle('active',b.dataset.collection===activeCollection));
  document.querySelector('.collection-tabs')?.setAttribute('aria-label',collectionTitle+' collection');
  document.querySelectorAll('.department-link').forEach(b=>b.classList.toggle('active',b.dataset.category===cat));
- $('products').innerHTML=pageItems.length?pageItems.map(p=>`<article class="card" role="button" tabindex="0" aria-label="View ${esc(p.name)}" onclick="showProduct('${p._id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showProduct('${p._id}')}"><div class="photo">${p.productType==='sale'||Number(p.compareAtPrice||0)>Number(p.price||0)?'<span class="product-ribbon">SALE</span>':(p.featured?'<span class="product-ribbon">FEATURED</span>':'')}${p.imageUrl?`<img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy">`:'<span aria-hidden="true">💻</span>'}</div><div class="cardbody"><div class="category">${esc(p.category||'IT products')}</div><h3>${esc(p.name)}</h3><p class="desc">${esc(p.description||'Contact us for more product information.')}</p><div class="card-price-row"><span class="price">${money(p.price)}</span>${p.compareAtPrice>p.price?`<span class="old">${money(p.compareAtPrice)}</span>`:''}</div><div class="stock"><span class="stock-dot ${Number(p.stock)>0?'in-stock':'out-stock'}"></span>${p.stock>0?`${p.stock} available`:'Contact us to confirm availability'}</div>${p.branchStock&&!String(p.supplier||'').toLowerCase().includes('esquire')?`<div class="branch-stock-public" aria-label="Branch stock availability"><span class="${Number(p.branchStock.cpt)>0?'branch-in':'branch-out'}">CPT (${Number(p.branchStock.cpt)||0}) ${Number(p.branchStock.cpt)>0?'✓':'✕'}</span><span class="${Number(p.branchStock.jhb)>0?'branch-in':'branch-out'}">JHB (${Number(p.branchStock.jhb)||0}) ${Number(p.branchStock.jhb)>0?'✓':'✕'}</span><span class="${Number(p.branchStock.dbn)>0?'branch-in':'branch-out'}">DBN (${Number(p.branchStock.dbn)||0}) ${Number(p.branchStock.dbn)>0?'✓':'✕'}</span></div>`:''}<div class="card-actions"><button class="add" onclick="event.stopPropagation();addToCart('${p._id}')" ${p.stock<=0?'disabled':''}>${p.stock>0?'Add to cart':'Check availability'}</button><button class="add secondary" onclick="event.stopPropagation();showProduct('${p._id}')">View product</button></div></div></article>`).join(''):'<div class="empty"><strong style="display:block;color:#252932;margin-bottom:7px">No products found</strong>Try a different search or clear your filters.<br><button class="filter-reset" style="margin-top:15px;padding:10px 15px" onclick="document.getElementById(\'clearFilters\').click()">Clear all filters</button></div>';
+ $('products').innerHTML=pageItems.length?pageItems.map(p=>`<article class="card" role="button" tabindex="0" aria-label="View ${esc(p.name)}" onclick="showProduct('${p._id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showProduct('${p._id}')}"><div class="photo">${p.productType==='sale'||Number(p.compareAtPrice||0)>Number(p.price||0)?'<span class="product-ribbon">SALE</span>':(p.featured?'<span class="product-ribbon">FEATURED</span>':'')}${p.imageUrl?`<img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy">`:'<span aria-hidden="true">💻</span>'}</div><div class="cardbody"><div class="category">${esc(p.category||'IT products')}</div><h3>${esc(p.name)}</h3><p class="desc">${esc(p.description||'Contact us for more product information.')}</p><div class="card-price-row"><span class="price">${money(p.price)}</span>${p.compareAtPrice>p.price?`<span class="old">${money(p.compareAtPrice)}</span>`:''}</div><div class="stock"><span class="stock-dot ${Number(p.stock)>0?'in-stock':'out-stock'}"></span>${p.stock>0?`${p.stock} available`:'Contact us to confirm availability'}</div>${p.branchStock&&!String(p.supplier||'').toLowerCase().includes('esquire')?`<div class="branch-stock-public" aria-label="Branch stock availability"><span class="${Number(p.branchStock.cpt)>0?'branch-in':'branch-out'}">CPT (${Number(p.branchStock.cpt)||0}) ${Number(p.branchStock.cpt)>0?'✓':'✕'}</span><span class="${Number(p.branchStock.jhb)>0?'branch-in':'branch-out'}">JHB (${Number(p.branchStock.jhb)||0}) ${Number(p.branchStock.jhb)>0?'✓':'✕'}</span><span class="${Number(p.branchStock.dbn)>0?'branch-in':'branch-out'}">DBN (${Number(p.branchStock.dbn)||0}) ${Number(p.branchStock.dbn)>0?'✓':'✕'}</span></div>`:''}<div class="card-actions"><button class="add" onclick="event.stopPropagation();addToCart('${p._id}')" ${p.stock<=0?'disabled':''}>${p.stock>0?'Add to cart':'Check availability'}</button><button class="add secondary" onclick="event.stopPropagation();showProduct('${p._id}')">View product</button><button class="add secondary it-compare-btn" type="button" onclick="event.stopPropagation();toggleProductCompare('${p._id}')">＋ Compare</button></div></div></article>`).join(''):'<div class="empty"><strong style="display:block;color:#252932;margin-bottom:7px">No products found</strong>Try a different search or clear your filters.<br><button class="filter-reset" style="margin-top:15px;padding:10px 15px" onclick="document.getElementById(\'clearFilters\').click()">Clear all filters</button></div>';
 
  const pager=$('productPagination');
  if(pager){
@@ -3131,6 +3149,82 @@ renderSyntechBrandStrip();
     margin:0!important;color:#667085!important;font-size:13px!important;line-height:1.5!important;
   }
 }
+</style>
+
+
+<script id="it-store-tools-v1">
+(function(){
+ const compareIds=[];
+ const $id=id=>document.getElementById(id);
+ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ window.toggleProductCompare=function(id){
+  const key=String(id),i=compareIds.indexOf(key);
+  if(i>=0)compareIds.splice(i,1);
+  else if(compareIds.length>=4){alert('You can compare up to four products. Remove one first.');return;}
+  else compareIds.push(key);
+  document.querySelectorAll('.it-compare-btn').forEach(b=>{
+   const m=b.getAttribute('onclick')||'';
+   const match=m.match(/toggleProductCompare\\('([^']+)'\\)/);
+   if(match)b.textContent=compareIds.includes(match[1])?'✓ Comparing':'＋ Compare';
+  });
+  renderCompare();
+ };
+ function renderCompare(){
+  const host=$id('itComparePanel');if(!host)return;
+  const rows=compareIds.map(id=>(window.products||products||[]).find(p=>String(p._id)===id)).filter(Boolean);
+  if(!rows.length){host.innerHTML='<p class="it-tool-muted">Choose Compare on product cards to add products here.</p>';return;}
+  host.innerHTML='<div class="it-compare-scroll"><table><thead><tr><th>Specification</th>'+rows.map(p=>'<th>'+safe(p.name)+'</th>').join('')+'</tr></thead><tbody>'+
+   [['Price',p=>money(p.price)],['Category',p=>p.category||'—'],['SKU',p=>p.sku||'—'],['Availability',p=>Number(p.stock)>0?String(p.stock)+' in stock':'Contact to confirm'],['Supplier',p=>p.supplier||'—']].map(([label,fn])=>'<tr><th>'+label+'</th>'+rows.map(p=>'<td>'+safe(fn(p))+'</td>').join('')+'</tr>').join('')+
+   '</tbody></table></div><button type="button" class="it-tool-clear" id="itClearCompare">Clear comparison</button>';
+  $id('itClearCompare')?.addEventListener('click',()=>{compareIds.splice(0);document.querySelectorAll('.it-compare-btn').forEach(b=>b.textContent='＋ Compare');renderCompare();});
+ }
+ async function postForm(form,url,resultId,transform){
+  const formData=new FormData(form),data=transform?transform(formData):Object.fromEntries(formData.entries());
+  const out=$id(resultId);out.textContent='Submitting…';
+  try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(data)});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Request failed');out.textContent=d.message||'Submitted successfully.';form.reset();return d;}
+  catch(e){out.textContent=e.message;return null;}
+ }
+ $id('itTrackOrderForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.currentTarget,out=$id('itTrackOrderResult');out.textContent='Looking up your order…';
+  const data=Object.fromEntries(new FormData(form).entries());
+  try{const r=await fetch('/api/store/order-tracking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'Order not found');
+   const o=d.order;out.innerHTML='<div class="it-track-card"><strong>Order '+safe(o.paymentId)+'</strong><p>Payment: <b>'+safe(o.status)+'</b> · Fulfilment: <b>'+safe(o.fulfilmentStatus)+'</b></p><p>Total: '+money(Number(o.amount||0))+'</p><p>Items: '+(o.items||[]).map(x=>safe(x.name)+' × '+safe(x.quantity)).join(', ')+'</p></div>';
+  }catch(err){out.textContent=err.message;}
+ });
+ $id('itQuoteForm')?.addEventListener('submit',e=>{
+  e.preventDefault();postForm(e.currentTarget,'/api/store/quotes','itQuoteResult',fd=>({
+   name:fd.get('name'),email:fd.get('email'),phone:fd.get('phone'),company:fd.get('company'),notes:fd.get('notes'),
+   items:String(fd.get('itemsText')||'').split(/\\n+/).map(line=>{const m=line.trim().match(/^(\\d+)\\s*[x×]\\s*(.+)$/i);return m?{name:m[2],quantity:Number(m[1])}:{name:line.trim(),quantity:1};}).filter(x=>x.name)
+  }));
+ });
+ $id('itWarrantyForm')?.addEventListener('submit',e=>{e.preventDefault();postForm(e.currentTarget,'/api/store/warranty','itWarrantyResult');});
+})();
+</script>
+
+
+<style id="it-store-tools-style-v1">
+.it-store-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:8px 0 16px}
+.it-store-tools details{border:1px solid #e8e8e8;border-radius:11px;background:#fff;min-width:0}
+.it-store-tools summary{cursor:pointer;list-style:none;padding:11px 13px;font-size:12px;font-weight:800;color:#222}
+.it-store-tools summary::-webkit-details-marker{display:none}
+.it-store-tools summary:after{content:"＋";float:right;color:#e00000}
+.it-store-tools details[open] summary:after{content:"−"}
+.it-store-tools summary span{display:block;margin-top:3px;font-size:10px;font-weight:400;color:#747985}
+.it-tool-form{display:grid;gap:8px;padding:0 12px 12px}
+.it-tool-form label{display:grid;gap:4px;font-size:11px;font-weight:700;color:#444}
+.it-tool-form input,.it-tool-form textarea{width:100%;box-sizing:border-box;border:1px solid #dfe1e5;border-radius:7px;padding:8px;font:inherit;font-weight:400}
+.it-tool-form textarea{min-height:58px;resize:vertical}
+.it-tool-form button,.it-tool-clear{border:0;border-radius:7px;background:#e00000;color:#fff;padding:9px 12px;font-size:11px;font-weight:800;cursor:pointer}
+.it-tool-muted{padding:2px 12px 12px;color:#737985;font-size:11px}
+.it-compare-scroll{overflow:auto;padding:0 10px 8px}
+.it-compare-scroll table{border-collapse:collapse;width:100%;font-size:11px}
+.it-compare-scroll th,.it-compare-scroll td{border:1px solid #ececec;padding:7px;text-align:left;vertical-align:top;min-width:100px}
+.it-compare-scroll th{background:#fff7f7}
+.it-tool-clear{margin:0 10px 10px}
+.it-track-card{margin:8px 12px 12px;padding:10px;border:1px solid #eee;border-radius:9px;font-size:11px;line-height:1.5}
+.it-track-card p{margin:5px 0}
+.it-compare-btn{font-size:10px!important;padding:7px 9px!important}
+@media(max-width:600px){.it-store-tools{grid-template-columns:1fr}}
 </style>
 
 </body></html>
