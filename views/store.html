@@ -1796,9 +1796,7 @@ function render(){
  currentProductPage=Math.min(Math.max(1,currentProductPage),totalPages);
  const startIndex=(currentProductPage-1)*PRODUCTS_PER_PAGE;
  const pageItems=list.slice(startIndex,startIndex+PRODUCTS_PER_PAGE);
- $('resultCount').textContent=total
-  ? `Showing ${startIndex+1}–${Math.min(startIndex+PRODUCTS_PER_PAGE,total)} of ${total} products`
-  : '0 products';
+ $('resultCount').textContent=total ? 'Explore our products' : 'No matching products';
  const collectionTitle=activeCollection==='sale'?'Sale Products':'All Products';
  document.querySelectorAll('.collection-tab').forEach(b=>b.classList.toggle('active',b.dataset.collection===activeCollection));
  document.querySelector('.collection-tabs')?.setAttribute('aria-label',collectionTitle+' collection');
@@ -1813,10 +1811,10 @@ function render(){
    let first=Math.max(1,currentProductPage-2),last=Math.min(totalPages,currentProductPage+2);
    if(first>1){buttons.push('<button type="button" data-page="1" onclick="window.goToProductPage(1)">1</button>');if(first>2)buttons.push('<span class="pagination-ellipsis">…</span>');}
    for(let n=first;n<=last;n++)buttons.push(`<button type="button" data-page="${n}" onclick="window.goToProductPage(${n})" class="${n===currentProductPage?'active':''}" aria-current="${n===currentProductPage?'page':'false'}">${n}</button>`);
-   if(last<totalPages){if(last<totalPages-1)buttons.push('<span class="pagination-ellipsis">…</span>');buttons.push(`<button type="button" data-page="${totalPages}" onclick="window.goToProductPage(${totalPages})">${totalPages}</button>`);}
+   if(last<totalPages){buttons.push('<span class="pagination-ellipsis" aria-hidden="true">…</span>');}
    buttons.push(`<button type="button" data-page="${currentProductPage+1}" onclick="window.goToProductPage(${currentProductPage+1})" ${currentProductPage===totalPages?'disabled':''} aria-label="Next 50 products">Next 50</button>`);
-   pager.innerHTML=`<span class="pagination-summary">Showing ${startIndex+1}–${Math.min(startIndex+PRODUCTS_PER_PAGE,total)} of ${total} products · Page ${currentProductPage} of ${totalPages}</span><div class="pagination-buttons">${buttons.join('')}</div>`;
-  }else pager.innerHTML=total?'<span class="pagination-summary">Showing all products on one page</span>':'';
+   pager.innerHTML=`<span class="pagination-summary">Page ${currentProductPage}</span><div class="pagination-buttons">${buttons.join('')}</div>`;
+  }else pager.innerHTML=total?'<span class="pagination-summary">Products</span>':'';
  }
  document.querySelectorAll('.department-chip').forEach(b=>b.classList.toggle('active',b.dataset.category===cat));
 }
