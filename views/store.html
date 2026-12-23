@@ -1553,7 +1553,11 @@ alt=""></noscript>
     </div>
     <span class="catalogue-note">Select a product to view details and options</span>
   </div>
-    <section class="products" id="products"><div class="empty">Loading products...</div></section>
+    <div class="it-products-carousel-controls" aria-label="Scroll through products">
+    <span>More products</span>
+    <div><button type="button" id="itProductsLeft" aria-label="Scroll products left">‹</button><button type="button" id="itProductsRight" aria-label="Scroll products right">›</button></div>
+   </div>
+   <section class="products" id="products"><div class="empty">Loading products...</div></section>
   <nav class="product-pagination" id="productPagination" aria-label="Product pages"></nav>
   </section>
 </div></main>
@@ -3338,5 +3342,66 @@ renderSyntechBrandStrip();
 .it-related-empty{font-size:11px;color:#777}
 @media(max-width:650px){.it-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+
+
+<style id="it-products-horizontal-carousel-v1">
+#catalogue .it-products-carousel-controls{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ margin:0 0 10px;padding:0 2px;color:#606975;font-size:12px;font-weight:700;
+}
+#catalogue .it-products-carousel-controls>div{display:flex;gap:7px}
+#catalogue .it-products-carousel-controls button{
+ display:grid;place-items:center;width:34px;height:32px;border:1px solid #dfe3e8;
+ border-radius:7px;background:#fff;color:#b00000;font-size:23px;line-height:1;
+ cursor:pointer;box-shadow:0 1px 3px #00000008;
+}
+#catalogue .it-products-carousel-controls button:hover{background:#fff3f3;border-color:#e00000}
+#catalogue .products{
+ display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;
+ gap:13px!important;width:100%;max-width:100%;min-width:0;
+ overflow-x:auto!important;overflow-y:hidden!important;
+ padding:2px 2px 12px!important;
+ scroll-snap-type:x mandatory;scroll-behavior:smooth;
+ overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+ scrollbar-width:thin;scrollbar-color:#c6cbd2 #f2f3f5;
+}
+#catalogue .products>.card{
+ flex:0 0 clamp(245px,24vw,300px)!important;
+ width:clamp(245px,24vw,300px)!important;max-width:300px!important;
+ min-width:0!important;scroll-snap-align:start;
+}
+#catalogue .products::-webkit-scrollbar{height:8px}
+#catalogue .products::-webkit-scrollbar-track{background:#f2f3f5;border-radius:20px}
+#catalogue .products::-webkit-scrollbar-thumb{background:#c6cbd2;border-radius:20px}
+@media(max-width:760px){
+ #catalogue .products{gap:10px!important}
+ #catalogue .products>.card{flex-basis:min(78vw,280px)!important;width:min(78vw,280px)!important}
+}
+@media(max-width:430px){
+ #catalogue .products>.card{flex-basis:82vw!important;width:82vw!important}
+}
+</style>
+<script id="it-products-horizontal-carousel-controls">
+(function(){
+ const grid=document.getElementById('products');
+ const left=document.getElementById('itProductsLeft');
+ const right=document.getElementById('itProductsRight');
+ if(!grid||!left||!right)return;
+ const amount=()=>Math.max(250,Math.floor(grid.clientWidth*.82));
+ left.addEventListener('click',()=>grid.scrollBy({left:-amount(),behavior:'smooth'}));
+ right.addEventListener('click',()=>grid.scrollBy({left:amount(),behavior:'smooth'}));
+ function update(){
+  const max=grid.scrollWidth-grid.clientWidth;
+  left.disabled=grid.scrollLeft<=2;
+  right.disabled=grid.scrollLeft>=max-2;
+  const controls=left.closest('.it-products-carousel-controls');
+  if(controls)controls.hidden=max<=4;
+ }
+ grid.addEventListener('scroll',update,{passive:true});
+ new MutationObserver(update).observe(grid,{childList:true});
+ window.addEventListener('resize',update);
+ update();
+})();
+</script>
 
 </body></html>
