@@ -3748,4 +3748,81 @@ renderSyntechBrandStrip();
 }
 </style>
 
+
+<style id="it-store-phone-show-products-first-v7">
+/* Phones: remove desktop-style shopping utility panels from the product
+   browsing flow so customers reach the actual catalogue immediately. */
+@media screen and (max-width:760px){
+  #catalogue .store-personal-lists,
+  #catalogue .it-store-tools{
+    display:none!important;
+  }
+  #catalogue .shop-filters{
+    margin:0 0 14px!important;
+    padding:10px!important;
+    border-radius:14px!important;
+    box-shadow:none!important;
+  }
+  #catalogue .search-row{
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    gap:7px!important;
+  }
+  #catalogue .searchbox{
+    flex:1 1 auto!important;
+    min-width:0!important;
+  }
+  #catalogue .searchbox input{
+    min-width:0!important;
+    font-size:13px!important;
+  }
+  #catalogue .filter-reset{
+    flex:0 0 auto!important;
+    padding:0 10px!important;
+    font-size:11px!important;
+  }
+  #catalogue .filter-row{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+    margin-top:10px!important;
+  }
+  #catalogue .filter-field{
+    min-width:0!important;
+    gap:4px!important;
+  }
+  #catalogue .filter-field:last-child{
+    grid-column:1 / -1!important;
+    max-width:calc(50% - 4px)!important;
+  }
+  #catalogue .filter-field>span{
+    font-size:11px!important;
+  }
+  #catalogue .filter-field select{
+    width:100%!important;
+    min-width:0!important;
+    height:40px!important;
+    padding:7px 9px!important;
+    font-size:12px!important;
+  }
+  #catalogue .catalogue-toolbar{
+    margin:8px 0 10px!important;
+  }
+  #catalogue .catalogue-heading{
+    width:100%!important;
+  }
+  #catalogue .collection-tabs{
+    display:flex!important;
+    gap:7px!important;
+    width:100%!important;
+  }
+  #catalogue .collection-tabs .collection-tab{
+    flex:1 1 0!important;
+    min-width:0!important;
+    padding:11px 8px!important;
+    font-size:12px!important;
+  }
+}
+</style>
+
 </body></html>
