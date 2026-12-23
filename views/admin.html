@@ -736,5 +736,41 @@ body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverview
 </script>
 
 
+
+<script id="it-remove-visible-backslash-n-v1">
+(function(){
+  function clean(root){
+    if(!root)return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const remove=[];
+    while(walker.nextNode()){
+      const node=walker.currentNode;
+      if(/^\s*\\n\s*$/.test(node.nodeValue||''))remove.push(node);
+    }
+    remove.forEach(node=>node.parentNode&&node.parentNode.removeChild(node));
+  }
+  function start(){
+    clean(document.body);
+    if(!document.body)return;
+    const observer=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==='characterData'){
+          const n=record.target;
+          if(/^\s*\\n\s*$/.test(n.nodeValue||''))n.parentNode&&n.parentNode.removeChild(n);
+        }
+        record.addedNodes&&record.addedNodes.forEach(n=>{
+          if(n.nodeType===Node.TEXT_NODE){
+            if(/^\s*\\n\s*$/.test(n.nodeValue||''))n.parentNode&&n.parentNode.removeChild(n);
+          }else if(n.nodeType===Node.ELEMENT_NODE)clean(n);
+        });
+      }
+    });
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();
+</script>
+
 </body>
 </html>
