@@ -292,58 +292,58 @@ body{background:#f5f6f8}
 
 <link rel="stylesheet" href="/ite-mobile-experience.css?v=20261115-premium-mobile-v1">
 
-<style id="it-admin-sidebar-content-alignment-fix-v1">
-@media(min-width:761px){
- body>.sidebar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:248px!important;height:100vh!important;min-height:100vh!important;box-sizing:border-box!important;z-index:100!important}
- body>.main-shell{display:block!important;position:relative!important;width:auto!important;max-width:none!important;min-width:0!important;margin-left:248px!important;margin-right:0!important;padding-left:30px!important;padding-right:30px!important;box-sizing:border-box!important;overflow:visible!important}
- body>.main-shell>*{max-width:100%;min-width:0;box-sizing:border-box}
- body>.main-shell #itStoreOperations{width:100%!important;max-width:100%!important;margin:20px 0!important}
+<style id="it-admin-main-column-width-final-v3">
+/* Keep the fixed navigation rail separate from the entire dashboard canvas. */
+@media (min-width:761px){
+  html,body{margin:0!important;max-width:100%!important;overflow-x:hidden!important}
+  body{position:relative!important}
+  body>aside.sidebar{
+    position:fixed!important;inset:0 auto 0 0!important;
+    display:flex!important;flex-direction:column!important;
+    width:248px!important;max-width:248px!important;min-width:248px!important;
+    height:100vh!important;min-height:100vh!important;
+    margin:0!important;box-sizing:border-box!important;
+    z-index:10000!important;overflow-y:auto!important;overflow-x:hidden!important;
+  }
+  body>main.main-shell{
+    position:relative!important;display:block!important;
+    float:none!important;clear:none!important;
+    box-sizing:border-box!important;
+    width:calc(100% - 248px)!important;
+    min-width:0!important;max-width:none!important;
+    margin:0 0 0 248px!important;
+    padding:22px 26px 44px!important;
+    overflow-x:hidden!important;overflow-y:visible!important;
+    transform:none!important;left:auto!important;right:auto!important;
+  }
+  body>main.main-shell>*{
+    box-sizing:border-box!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin-left:0!important;margin-right:0!important;
+    transform:none!important;
+  }
+  body>main.main-shell .dashboard-intro,
+  body>main.main-shell .quick-actions,
+  body>main.main-shell .stats-grid,
+  body>main.main-shell .overview-grid,
+  body>main.main-shell .content-grid,
+  body>main.main-shell .dashboard-card,
+  body>main.main-shell .overview-panel{
+    box-sizing:border-box!important;max-width:100%!important;min-width:0!important;
+  }
+  body>main.main-shell .overview-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr)!important}
+  body>main.main-shell .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
-@media(min-width:761px) and (max-width:1050px){
- body>.sidebar{width:215px!important}
- body>.main-shell{margin-left:215px!important;padding-left:18px!important;padding-right:18px!important}
+@media (min-width:761px) and (max-width:1100px){
+  body>aside.sidebar{width:215px!important;max-width:215px!important;min-width:215px!important}
+  body>main.main-shell{width:calc(100% - 215px)!important;margin-left:215px!important;padding-left:18px!important;padding-right:18px!important}
+  body>main.main-shell .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body>main.main-shell .overview-grid{grid-template-columns:minmax(0,1fr)!important}
 }
-@media(max-width:760px){
- body>.sidebar{position:sticky!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important}
- body>.main-shell{width:100%!important;max-width:100%!important;margin:0!important;padding-left:12px!important;padding-right:12px!important}
-}
-</style>
-
-
-<style id="it-admin-sidebar-no-horizontal-overflow-v2">
-@media(min-width:761px){
- html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
- body{position:relative!important}
- body>.sidebar{
-  position:fixed!important;left:0!important;top:0!important;bottom:0!important;
-  width:248px!important;height:100vh!important;min-height:100vh!important;
-  margin:0!important;box-sizing:border-box!important;z-index:1000!important;
-  overflow-y:auto!important;overflow-x:hidden!important;
- }
- body>.main-shell{
-  display:block!important;position:relative!important;
-  width:calc(100% - 248px)!important;max-width:calc(100% - 248px)!important;
-  min-width:0!important;height:auto!important;
-  margin:0 0 0 248px!important;
-  padding:22px 24px 42px!important;box-sizing:border-box!important;
-  overflow-x:clip!important;overflow-y:visible!important;
- }
- body>.main-shell>*{box-sizing:border-box!important;min-width:0!important;max-width:100%!important}
- body>.main-shell .overview-grid,
- body>.main-shell .stats-grid,
- body>.main-shell .dashboard-grid,
- body>.main-shell .panel,
- body>.main-shell section{min-width:0!important;max-width:100%!important}
- body>.main-shell #itStoreOperations{width:100%!important;max-width:100%!important;min-width:0!important;margin:20px 0!important}
-}
-@media(min-width:761px) and (max-width:1050px){
- body>.sidebar{width:215px!important}
- body>.main-shell{width:calc(100% - 215px)!important;max-width:calc(100% - 215px)!important;margin-left:215px!important;padding-left:16px!important;padding-right:16px!important}
-}
-@media(max-width:760px){
- html,body{max-width:100%!important;overflow-x:hidden!important}
- body>.sidebar{position:sticky!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important}
- body>.main-shell{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding-left:12px!important;padding-right:12px!important;overflow-x:hidden!important}
+@media (max-width:760px){
+  body>aside.sidebar{position:sticky!important;inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important}
+  body>main.main-shell{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:13px 12px 30px!important;overflow-x:hidden!important}
+  body>main.main-shell>*{width:100%!important;max-width:100%!important;min-width:0!important}
 }
 </style>
 
@@ -460,32 +460,6 @@ body{background:#f5f6f8}
     <p class="note">Use the controls above to refresh dashboard data, manage notifications, and sign out securely.</p>
     <button class="refresh-btn" type="button" onclick="document.getElementById('refresh-button').click()">Refresh Dashboard Data</button>
   </section>
-<section id="itStoreOperations" class="dashboard-card" style="margin:20px 0;padding:18px;border:1px solid #e5e7eb;border-radius:14px;background:#fff">
- <h2 class="card-title">Store operations</h2>
- <p class="note">Private stock alerts and paid-store sales. Supplier details and purchase costs are not exposed to customers.</p>
- <div id="itStoreOpsSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0"></div>
- <div style="border:1px solid #ececec;border-radius:10px;padding:12px">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>Low-stock alerts</strong><button type="button" id="itStoreOpsRefresh" class="refresh-btn">Refresh stock report</button></div>
-  <p class="note">Products with five or fewer units are listed here for replenishment review.</p>
-  <div class="it-stock-toolbar">
-   <label for="itStockPageSize">Show</label>
-   <select id="itStockPageSize" aria-label="Products per page"><option value="5" selected>5</option><option value="10">10</option><option value="50">50</option></select>
-   <span>products per page</span>
-  </div>
-  <div id="itStoreOpsLowStock" class="it-stock-table-wrap">Loading stock report…</div>
-  <div id="itStockPagination" class="it-stock-pagination"></div>
- </div>
- <div style="border:1px solid #ececec;border-radius:10px;padding:12px;margin-top:12px">
-  <strong>Product profit calculator</strong>
-  <p class="note">Enter your private supplier cost and intended selling price. This calculation is an estimate before payment fees, delivery, tax and overheads.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">
-   <label style="font-size:12px">Supplier cost (R)<input id="itOpsCost" type="number" min="0" step="0.01" style="display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
-   <label style="font-size:12px">Selling price (R)<input id="itOpsPrice" type="number" min="0" step="0.01" style="display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
-  </div>
-  <button type="button" id="itOpsProfitBtn" class="refresh-btn" style="margin-top:10px">Calculate</button>
-  <div id="itOpsProfitResult" style="margin-top:10px;font-weight:800;color:#e00000" aria-live="polite">Enter both amounts to calculate.</div>
- </div>
-</section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -557,107 +531,5 @@ body{background:#f5f6f8}
   loadNotifications();setInterval(loadNotifications,20000);loadAdminData();setInterval(loadAdminData,30000);
 })();
 </script>
-
-<section class="admin-card" id="itBusinessOverview" style="margin:22px 0;padding:20px;border:1px solid #e5e7eb;border-radius:16px;background:#fff">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-  <div><h2 style="margin:0;color:#17191f">Business overview</h2><p style="margin:5px 0 0;color:#667085">Store performance and support workload at a glance.</p></div>
-  <button type="button" id="itBusinessOverviewRefresh" style="background:#e00000;color:#fff;border:0;border-radius:9px;padding:10px 15px;cursor:pointer">Refresh overview</button>
- </div>
- <div id="itBusinessOverviewStatus" style="margin:12px 0;color:#667085">Loading business overview…</div>
- <div id="itBusinessOverviewCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px"></div>
- <div id="itBusinessOverviewBreakdown" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"></div>
-</section>
-<script>
-(function(){
- const status=document.getElementById('itBusinessOverviewStatus');
- const cards=document.getElementById('itBusinessOverviewCards');
- const breakdown=document.getElementById('itBusinessOverviewBreakdown');
- const money=cents=>'R '+(Number(cents||0)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
- function card(label,value){return '<div style="padding:15px;border:1px solid #ececec;border-radius:12px;background:#fffafa"><div style="font-size:13px;color:#667085">'+label+'</div><strong style="display:block;font-size:24px;color:#e00000;margin-top:6px">'+value+'</strong></div>'}
- function list(title,obj){return '<div style="padding:14px;border:1px solid #ececec;border-radius:12px"><strong>'+title+'</strong><div style="margin-top:8px;line-height:1.9">'+Object.entries(obj||{}).map(([k,v])=>'<div style="display:flex;justify-content:space-between;gap:10px"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div></div>'}
- async function load(){
-  status.textContent='Loading business overview…';
-  try{
-   const response=await fetch('/api/admin/business-overview',{credentials:'same-origin'});
-   const data=await response.json();
-   if(!response.ok||!data.success)throw new Error(data.message||'Unable to load overview');
-   cards.innerHTML=card('Paid store orders',data.store.paidOrders)+card('Pending payments',data.store.pendingOrders)+card('Store revenue',money(data.store.revenueCents))+card('Support statuses',Object.values(data.support||{}).reduce((n,v)=>n+Number(v||0),0));
-   breakdown.innerHTML=list('Order fulfilment',data.store.fulfilment)+list('Support workload',data.support);
-   status.textContent='Updated '+new Date(data.generatedAt).toLocaleString();
-  }catch(error){status.textContent=error.message+' — check that you are signed in as an administrator.'}
- }
- document.getElementById('itBusinessOverviewRefresh')?.addEventListener('click',load);
- load();
-})();
-</script>
-
-
-<script id="it-store-operations-admin-v3">
-(function(){
- const money=c=>'R '+(Number(c||0)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
- const summary=document.getElementById('itStoreOpsSummary');
- const stock=document.getElementById('itStoreOpsLowStock');
- const pager=document.getElementById('itStockPagination');
- const sizeSelect=document.getElementById('itStockPageSize');
- let lowStockItems=[],page=1,pageSize=5;
- const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function renderStock(){
-  if(!stock)return;
-  const pages=Math.max(1,Math.ceil(lowStockItems.length/pageSize));
-  page=Math.min(Math.max(1,page),pages);
-  const start=(page-1)*pageSize;
-  const visible=lowStockItems.slice(start,start+pageSize);
-  stock.innerHTML=visible.length?'<table class="it-stock-table"><colgroup><col style="width:42%"><col style="width:22%"><col style="width:24%"><col style="width:12%"></colgroup><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Units left</th></tr></thead><tbody>'+visible.map(p=>'<tr><td>'+esc(p.name||'')+'</td><td>'+esc(p.sku||'—')+'</td><td>'+esc(p.category||'—')+'</td><td class="it-stock-units">'+Number(p.stock||0)+'</td></tr>').join('')+'</tbody></table>':'<p>No low-stock products right now.</p>';
-  if(pager)pager.innerHTML=lowStockItems.length?'<span>Page '+page+' of '+pages+'</span><div><button type="button" data-stock-page="prev" '+(page<=1?'disabled':'')+'>Previous</button><button type="button" data-stock-page="next" '+(page>=pages?'disabled':'')+'>Next</button></div>':'';
- }
- async function load(){
-  if(stock)stock.textContent='Loading stock report…';
-  if(pager)pager.textContent='';
-  try{
-   const response=await fetch('/api/admin/store/operations-report',{credentials:'same-origin',cache:'no-store'});
-   const data=await response.json();
-   if(!response.ok||!data.success)throw new Error(data.message||'Could not load report');
-   lowStockItems=Array.isArray(data.lowStock)?data.lowStock:[];
-   page=1;
-   if(summary)summary.innerHTML='<div class="overview-stat"><span>Paid store orders</span><strong>'+data.sales.paidOrders+'</strong></div><div class="overview-stat"><span>Paid store revenue</span><strong>'+money(data.sales.revenueCents)+'</strong></div><div class="overview-stat"><span>Low-stock products</span><strong>'+lowStockItems.length+'</strong></div>';
-   renderStock();
-  }catch(error){if(stock)stock.textContent=error.message+' — administrator access required.';if(summary)summary.textContent='Store report unavailable.';}
- }
- sizeSelect?.addEventListener('change',()=>{pageSize=Number(sizeSelect.value)||5;page=1;renderStock();});
- pager?.addEventListener('click',event=>{
-  const button=event.target.closest('[data-stock-page]');
-  if(!button)return;
-  page+=button.dataset.stockPage==='next'?1:-1;
-  renderStock();
- });
- document.getElementById('itStoreOpsRefresh')?.addEventListener('click',load);
- document.getElementById('itOpsProfitBtn')?.addEventListener('click',()=>{
-  const c=document.getElementById('itOpsCost'),p=document.getElementById('itOpsPrice'),out=document.getElementById('itOpsProfitResult');
-  const cost=Number(c.value),price=Number(p.value);
-  if(!c.value||!p.value||!Number.isFinite(cost)||!Number.isFinite(price)||cost<0||price<0){out.textContent='Enter valid amounts.';return;}
-  const gross=price-cost,margin=price>0?gross/price*100:0,markup=cost>0?gross/cost*100:0;
-  out.textContent='Estimated gross profit: R '+gross.toFixed(2)+' · Margin: '+margin.toFixed(1)+'% · Markup: '+markup.toFixed(1)+'%';
- });
- load();
-})();
-</script>
-<style id="it-store-ops-contained-pagination-v3">
-#itStoreOperations{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden}
-#itStoreOperations>div{box-sizing:border-box;max-width:100%;min-width:0}
-#itStoreOpsSummary{min-width:0}
-#itStoreOperations .it-stock-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:#626b76}
-#itStoreOperations .it-stock-toolbar select{padding:7px 10px;border:1px solid #d8dce2;border-radius:7px;background:#fff;color:#222;font-weight:700}
-#itStoreOperations .it-stock-table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
-#itStoreOperations .it-stock-table{width:100%;min-width:560px;table-layout:fixed;border-collapse:collapse;font-size:12px}
-#itStoreOperations .it-stock-table th,#itStoreOperations .it-stock-table td{padding:9px 8px;border-bottom:1px solid #eee;text-align:left;overflow-wrap:anywhere;vertical-align:top}
-#itStoreOperations .it-stock-table th:last-child,#itStoreOperations .it-stock-table td:last-child{text-align:right}
-#itStoreOperations .it-stock-table .it-stock-units{color:#e00000;font-weight:800}
-#itStoreOperations .it-stock-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#6b7280}
-#itStoreOperations .it-stock-pagination>div{display:flex;gap:7px}
-#itStoreOperations .it-stock-pagination button{padding:7px 11px;border:1px solid #ddd;border-radius:7px;background:#fff;color:#222;font-weight:700;cursor:pointer}
-#itStoreOperations .it-stock-pagination button:disabled{opacity:.4;cursor:not-allowed}
-@media(max-width:760px){#itStoreOperations{padding:12px!important}#itStoreOperations .it-stock-table{min-width:500px}}
-</style>
-
 </body>
 </html>
