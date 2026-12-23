@@ -291,6 +291,97 @@ body{background:#f5f6f8}
 
 
 <link rel="stylesheet" href="/ite-mobile-experience.css?v=20261115-premium-mobile-v1">
+
+<style id="it-admin-layout-overflow-fix-v1">
+/* Keep the fixed admin rail inside its own width and prevent horizontal overflow. */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.sidebar{
+  box-sizing:border-box;
+  width:248px;
+  max-width:248px;
+  overflow-x:hidden!important;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+.sidebar>*{min-width:0;max-width:100%}
+.brand{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.brand:after{overflow:hidden;text-overflow:ellipsis}
+.side-nav{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:visible;
+}
+.side-nav a{
+  width:100%;
+  min-width:0!important;
+  max-width:100%;
+  overflow:hidden;
+}
+.side-nav a span:not(.nav-icon){
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.main-shell{
+  box-sizing:border-box;
+  width:calc(100% - 248px);
+  min-width:0;
+  max-width:none;
+  margin-left:248px;
+  overflow-x:clip;
+}
+.main-shell>*{min-width:0;max-width:100%}
+#itBusinessOverview,#business-command-centre,#itStoreOperations{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+#itBusinessOverviewCards{
+  grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))!important;
+}
+#itBusinessOverviewBreakdown{
+  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))!important;
+}
+.it-command-grid{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+@media(max-width:1050px){
+ .sidebar{width:215px;max-width:215px}
+ .main-shell{width:calc(100% - 215px);margin-left:215px;min-width:0}
+}
+@media(max-width:760px){
+ .sidebar{
+  position:relative!important;
+  inset:auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+ }
+ .side-nav{
+  display:flex!important;
+  flex-direction:row;
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:auto!important;
+  overflow-y:hidden;
+  padding-bottom:6px;
+ }
+ .side-nav a{width:auto;max-width:none;flex:0 0 auto;min-width:max-content!important}
+ .side-nav a span:not(.nav-icon){white-space:nowrap;overflow:visible}
+ .main-shell{width:100%!important;max-width:100%;margin-left:0!important;overflow-x:clip}
+}
+@media(max-width:560px){
+ #itBusinessOverview{padding:14px!important}
+ #itBusinessOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #itBusinessOverviewBreakdown{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+
 </head>
 <body>
 <aside class="sidebar">
@@ -342,52 +433,6 @@ body{background:#f5f6f8}
   <a class="it-command-tile" href="#settings-section"><span class="it-command-icon">⚙</span><strong>Business settings</strong><small>Existing admin settings and controls</small></a>
  </div>
 </section>
-
-<section class="dashboard-card" id="itStoreOperations" style="margin:0 0 18px">
- <h2 class="card-title">Store operations tools</h2>
- <p class="note">Calculate product gross profit and review incoming business requests.</p>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-  <div style="border:1px solid #e8e8e8;border-radius:12px;padding:14px">
-   <strong>Product profit calculator</strong>
-   <p class="note">Enter supplier cost and selling price. Results exclude payment fees, delivery, tax and overheads.</p>
-   <label style="display:block;font-size:12px;margin:8px 0">Supplier cost (R)<input id="itProfitCost" type="number" min="0" step="0.01" style="display:block;width:100%;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
-   <label style="display:block;font-size:12px;margin:8px 0">Selling price (R)<input id="itProfitPrice" type="number" min="0" step="0.01" style="display:block;width:100%;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
-   <button type="button" id="itProfitCalculate" class="refresh-btn">Calculate profit</button>
-   <div id="itProfitResult" style="margin-top:10px;font-weight:800;color:#e00000" aria-live="polite">Enter both amounts.</div>
-  </div>
-  <div style="border:1px solid #e8e8e8;border-radius:12px;padding:14px">
-   <strong>Business enquiries</strong>
-   <p class="note">Recent bulk quotation requests and warranty registrations.</p>
-   <div id="itStoreEnquiryStatus" class="note">Loading…</div>
-   <div id="itStoreEnquiryCounts" style="font-size:13px;line-height:1.9"></div>
-  </div>
- </div>
-</section>
-<script id="itStoreOperationsAdmin">
-(function(){
- const cost=document.getElementById('itProfitCost'),price=document.getElementById('itProfitPrice'),result=document.getElementById('itProfitResult');
- document.getElementById('itProfitCalculate')?.addEventListener('click',()=>{
-  const c=Number(cost.value),p=Number(price.value);
-  if(!cost.value||!price.value||!Number.isFinite(c)||!Number.isFinite(p)||c<0||p<0){result.textContent='Enter valid positive amounts.';return;}
-  const gross=p-c,margin=p>0?(gross/p)*100:0,markup=c>0?(gross/c)*100:0;
-  result.textContent='Gross profit: R '+gross.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})+' · Margin: '+margin.toFixed(1)+'% · Markup: '+markup.toFixed(1)+'%';
- });
- async function load(){
-  const status=document.getElementById('itStoreEnquiryStatus'),counts=document.getElementById('itStoreEnquiryCounts');
-  try{
-   const [q,w]=await Promise.all([
-    fetch('/api/admin/store/quotes',{credentials:'same-origin'}).then(r=>r.json()),
-    fetch('/api/admin/store/warranties',{credentials:'same-origin'}).then(r=>r.json())
-   ]);
-   if(!q.success||!w.success)throw new Error('Could not load enquiries');
-   status.textContent='Latest records from the store';
-   counts.innerHTML='<div><b>'+q.quotes.length+'</b> quotation requests</div><div><b>'+w.warranties.length+'</b> warranty registrations</div>';
-  }catch(e){status.textContent=e.message+' — administrator access required.';}
- }
- load();
-})();
-</script>
-
 <style id="it-business-command-centre">
 .it-command-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
 .it-command-tile{display:flex;flex-direction:column;gap:7px;min-height:116px;padding:15px;border:1px solid #e7e7e7;border-radius:12px;background:#fff;color:#17191f;text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
