@@ -737,31 +737,28 @@ body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverview
 
 
 
-<script id="it-remove-visible-backslash-n-v1">
+
+<script id="it-remove-visible-backslash-n-v2">
 (function(){
-  function clean(root){
+  function cleanText(node){
+    if(node&&node.nodeType===Node.TEXT_NODE&&typeof node.nodeValue==='string'&&node.nodeValue.includes('\\n')){
+      node.nodeValue=node.nodeValue.replace(/\\n/g,'');
+    }
+  }
+  function cleanTree(root){
     if(!root)return;
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    const remove=[];
-    while(walker.nextNode()){
-      const node=walker.currentNode;
-      if(/^\s*\\n\s*$/.test(node.nodeValue||''))remove.push(node);
-    }
-    remove.forEach(node=>node.parentNode&&node.parentNode.removeChild(node));
+    while(walker.nextNode())cleanText(walker.currentNode);
   }
   function start(){
-    clean(document.body);
     if(!document.body)return;
+    cleanTree(document.body);
     const observer=new MutationObserver(records=>{
       for(const record of records){
-        if(record.type==='characterData'){
-          const n=record.target;
-          if(/^\s*\\n\s*$/.test(n.nodeValue||''))n.parentNode&&n.parentNode.removeChild(n);
-        }
-        record.addedNodes&&record.addedNodes.forEach(n=>{
-          if(n.nodeType===Node.TEXT_NODE){
-            if(/^\s*\\n\s*$/.test(n.nodeValue||''))n.parentNode&&n.parentNode.removeChild(n);
-          }else if(n.nodeType===Node.ELEMENT_NODE)clean(n);
+        if(record.type==='characterData')cleanText(record.target);
+        record.addedNodes&&record.addedNodes.forEach(node=>{
+          if(node.nodeType===Node.TEXT_NODE)cleanText(node);
+          else if(node.nodeType===Node.ELEMENT_NODE)cleanTree(node);
         });
       }
     });
@@ -771,6 +768,7 @@ body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverview
   else start();
 })();
 </script>
+
 
 </body>
 </html>
