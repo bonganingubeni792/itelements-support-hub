@@ -291,212 +291,12 @@ body{background:#f5f6f8}
 
 
 <link rel="stylesheet" href="/ite-mobile-experience.css?v=20261115-premium-mobile-v1">
-
-<style id="it-admin-layout-overflow-fix-v1">
-/* Keep the fixed admin rail inside its own width and prevent horizontal overflow. */
-html,body{width:100%;max-width:100%;overflow-x:hidden}
-.sidebar{
-  box-sizing:border-box;
-  width:248px;
-  max-width:248px;
-  overflow-x:hidden!important;
-  overflow-y:auto;
-  scrollbar-width:thin;
-}
-.sidebar>*{min-width:0;max-width:100%}
-.brand{width:100%;min-width:0;max-width:100%;overflow:hidden}
-.brand:after{overflow:hidden;text-overflow:ellipsis}
-.side-nav{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow-x:hidden!important;
-  overflow-y:visible;
-}
-.side-nav a{
-  width:100%;
-  min-width:0!important;
-  max-width:100%;
-  overflow:hidden;
-}
-.side-nav a span:not(.nav-icon){
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-.main-shell{
-  box-sizing:border-box;
-  width:calc(100% - 248px);
-  min-width:0;
-  max-width:none;
-  margin-left:248px;
-  overflow-x:clip;
-}
-.main-shell>*{min-width:0;max-width:100%}
-#itBusinessOverview,#business-command-centre,#itStoreOperations{
-  width:100%;
-  min-width:0;
-  max-width:100%;
-}
-#itBusinessOverviewCards{
-  grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))!important;
-}
-#itBusinessOverviewBreakdown{
-  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))!important;
-}
-.it-command-grid{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
-@media(max-width:1050px){
- .sidebar{width:215px;max-width:215px}
- .main-shell{width:calc(100% - 215px);margin-left:215px;min-width:0}
-}
-@media(max-width:760px){
- .sidebar{
-  position:relative!important;
-  inset:auto!important;
-  width:100%!important;
-  max-width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  overflow:visible!important;
- }
- .side-nav{
-  display:flex!important;
-  flex-direction:row;
-  width:100%!important;
-  max-width:100%!important;
-  overflow-x:auto!important;
-  overflow-y:hidden;
-  padding-bottom:6px;
- }
- .side-nav a{width:auto;max-width:none;flex:0 0 auto;min-width:max-content!important}
- .side-nav a span:not(.nav-icon){white-space:nowrap;overflow:visible}
- .main-shell{width:100%!important;max-width:100%;margin-left:0!important;overflow-x:clip}
-}
-@media(max-width:560px){
- #itBusinessOverview{padding:14px!important}
- #itBusinessOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
- #itBusinessOverviewBreakdown{grid-template-columns:minmax(0,1fr)!important}
-}
-</style>
-
-
-<style id="it-admin-dashboard-width-fix-v2">
-html,body{min-width:0!important;width:100%!important;max-width:100%!important;overflow-x:hidden!important}
-body{display:block!important}
-.sidebar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;right:auto!important;box-sizing:border-box!important;width:248px!important;max-width:248px!important;overflow-x:hidden!important;overflow-y:auto!important}
-.main-shell{
- position:relative!important;
- display:block!important;
- box-sizing:border-box!important;
- left:auto!important;right:auto!important;transform:none!important;
- width:auto!important;
- min-width:0!important;
- max-width:none!important;
- margin:0 0 0 248px!important;
- padding:24px clamp(16px,2vw,30px) 46px!important;
- overflow-x:hidden!important;
-}
-.main-shell>*{box-sizing:border-box;min-width:0;max-width:100%}
-.main-shell .topbar{width:100%;min-width:0}
-.main-shell .dashboard-card,
-.main-shell .overview-panel,
-.main-shell #business-command-centre,
-.main-shell #itBusinessOverview,
-.main-shell #itStoreOperations{width:100%;max-width:100%;min-width:0;margin-left:0;margin-right:0}
-.main-shell #itBusinessOverviewCards{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
-.main-shell #itBusinessOverviewBreakdown{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
-@media(max-width:1050px){
- .sidebar{width:215px!important;max-width:215px!important}
- .main-shell{margin-left:215px!important;padding-inline:16px!important}
-}
-@media(max-width:760px){
- .sidebar{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important}
- .main-shell{width:100%!important;margin:0!important;padding:14px 12px 30px!important}
- .main-shell #itBusinessOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- .main-shell #itBusinessOverviewBreakdown{grid-template-columns:minmax(0,1fr)!important}
-}
-@media(max-width:480px){
- .main-shell #itBusinessOverviewCards{grid-template-columns:minmax(0,1fr)!important}
-}
-</style>
-
-
-<style id="it-admin-sidebar-content-final-v3">
-:root{--it-admin-rail:230px}
-html,body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}
-body{display:block!important}
-body>.sidebar{
- position:fixed!important;z-index:100!important;
- top:0!important;left:0!important;bottom:0!important;
- width:var(--it-admin-rail)!important;min-width:var(--it-admin-rail)!important;max-width:var(--it-admin-rail)!important;
- height:100vh!important;box-sizing:border-box!important;
- overflow-y:auto!important;overflow-x:hidden!important;
-}
-body>.main-shell{
- position:relative!important;display:block!important;
- float:none!important;clear:none!important;transform:none!important;
- left:auto!important;right:auto!important;top:auto!important;
- box-sizing:border-box!important;
- width:calc(100% - var(--it-admin-rail))!important;
- min-width:0!important;max-width:none!important;
- margin:0 0 0 var(--it-admin-rail)!important;
- padding:22px clamp(14px,2vw,30px) 42px!important;
- overflow:visible!important;
-}
-body>.main-shell>*,body>.main-shell section,body>.main-shell .dashboard-card,body>.main-shell .overview-panel{
- box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
-}
-body>.main-shell #itBusinessOverview{
- display:block!important;position:relative!important;left:auto!important;right:auto!important;
- width:100%!important;max-width:100%!important;min-width:0!important;
- margin:18px 0!important;transform:none!important;
-}
-body>.main-shell #itBusinessOverviewCards{
- display:grid!important;width:100%!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;
-}
-body>.main-shell #itBusinessOverviewBreakdown{
- display:grid!important;width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
-}
-body>.main-shell #itBusinessOverviewCards>*,
-body>.main-shell #itBusinessOverviewBreakdown>*{min-width:0!important;width:auto!important}
-@media(max-width:1100px){
- :root{--it-admin-rail:210px}
- body>.main-shell #itBusinessOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-}
-@media(max-width:760px){
- body>.sidebar{position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important}
- body>.main-shell{width:100%!important;margin:0!important;padding:14px 12px 30px!important}
- body>.main-shell #itBusinessOverviewCards,body>.main-shell #itBusinessOverviewBreakdown{grid-template-columns:minmax(0,1fr)!important}
-}
-</style>
-
-
-<style id="it-admin-overview-in-main-fix-v4">
-body{overflow-x:hidden!important}
-body>.sidebar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:230px!important;max-width:230px!important;box-sizing:border-box!important}
-body>.main-shell{display:block!important;position:relative!important;box-sizing:border-box!important;width:calc(100% - 230px)!important;max-width:none!important;min-width:0!important;margin-left:230px!important;margin-right:0!important;overflow:visible!important}
-body>.main-shell #itBusinessOverview{display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:22px 0 0!important}
-body>.main-shell #itBusinessOverviewCards{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
-body>.main-shell #itBusinessOverviewBreakdown{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
-body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverviewBreakdown>*{min-width:0!important}
-@media(max-width:1100px){body>.main-shell #itBusinessOverviewCards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-@media(max-width:760px){
- body>.sidebar{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;height:auto!important}
- body>.main-shell{width:100%!important;margin:0!important;padding:14px 12px 30px!important}
- body>.main-shell #itBusinessOverviewCards,body>.main-shell #itBusinessOverviewBreakdown{grid-template-columns:minmax(0,1fr)!important}
-}
-</style>
-
 </head>
 <body>
 <aside class="sidebar">
   <div class="brand"><img src="/assets/itel-support-icon.png?v=3" alt="IT Elements logo"></div>
   <nav class="side-nav" aria-label="Admin navigation">
     <a class="active" href="#dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
-    <a href="#business-command-centre"><span class="nav-icon">▦</span><span>Business command centre</span></a>
     <a href="/admin/store"><span class="nav-icon">▣</span><span>Store Management</span></a>
     <a href="#tickets-section"><span class="nav-icon">♧</span><span>Support Tickets</span><span class="nav-count" id="side-ticket-count">0</span></a>
     <a href="#onsite-section"><span class="nav-icon">♦</span><span>On-Site Visits</span></a>
@@ -524,33 +324,6 @@ body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverview
       <a href="/client/logout" class="logout-btn">Log Out 🔒</a>
     </div>
   </header>
-
-<section class="dashboard-card" id="business-command-centre" style="margin:0 0 18px">
- <h2 class="card-title">Business command centre</h2>
- <p class="note">Your central starting point for store operations, customers, support, billing and business performance.</p>
- <div class="it-command-grid">
-  <a class="it-command-tile" href="#itBusinessOverview"><span class="it-command-icon">▥</span><strong>Business performance</strong><small>Store revenue, paid orders and support workload</small></a>
-  <a class="it-command-tile" href="/admin/store"><span class="it-command-icon">▣</span><strong>Store and stock</strong><small>Products, catalogue and store orders</small></a>
-  <a class="it-command-tile" href="#tickets-section"><span class="it-command-icon">♧</span><strong>IT support desk</strong><small>Open tickets and customer support requests</small></a>
-  <a class="it-command-tile" href="#onsite-section"><span class="it-command-icon">⌖</span><strong>On-site jobs</strong><small>Visit requests and scheduled work</small></a>
-  <a class="it-command-tile" href="#active-section"><span class="it-command-icon">♙</span><strong>Subscriptions</strong><small>Manage active customer plans</small></a>
-  <a class="it-command-tile" href="#inactive-section"><span class="it-command-icon">◎</span><strong>Customer accounts</strong><small>Review registered accounts</small></a>
-  <a class="it-command-tile" href="/invoice-maker.html"><span class="it-command-icon">▤</span><strong>Invoices and quotations</strong><small>Create customer invoices and quotes</small></a>
-  <a class="it-command-tile" href="#history-section"><span class="it-command-icon">◷</span><strong>Work history</strong><small>Completed jobs and previous activity</small></a>
-  <a class="it-command-tile" href="#reviews-section"><span class="it-command-icon">★</span><strong>Customer reviews</strong><small>Review and manage customer feedback</small></a>
-  <a class="it-command-tile" href="#settings-section"><span class="it-command-icon">⚙</span><strong>Business settings</strong><small>Existing admin settings and controls</small></a>
- </div>
-</section>
-<style id="it-business-command-centre">
-.it-command-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
-.it-command-tile{display:flex;flex-direction:column;gap:7px;min-height:116px;padding:15px;border:1px solid #e7e7e7;border-radius:12px;background:#fff;color:#17191f;text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
-.it-command-tile:hover{border-color:#e00000;transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,20,20,.07)}
-.it-command-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#fff0f0;color:#e00000;font-size:19px;font-weight:800}
-.it-command-tile strong{font-size:14px}
-.it-command-tile small{font-size:12px;color:#68707c;line-height:1.45}
-</style>
-
-
 <nav class="workspace-switch" aria-label="Admin workspaces">
 <a class="workspace-tab active" href="/admin" aria-current="page"><span class="workspace-symbol">⌂</span><span><strong>Online Support</strong><small>Tickets, clients &amp; service operations</small></span><span class="workspace-state">ACTIVE</span></a>
 <a class="workspace-tab" href="/admin/store"><span class="workspace-symbol store-symbol">▣</span><span><strong>Store</strong><small>Products, pricing &amp; inventory</small></span><span class="workspace-arrow">↗</span></a>
@@ -631,38 +404,6 @@ body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverview
     <p class="note">Use the controls above to refresh dashboard data, manage notifications, and sign out securely.</p>
     <button class="refresh-btn" type="button" onclick="document.getElementById('refresh-button').click()">Refresh Dashboard Data</button>
   </section>
-<section class="admin-card" id="itBusinessOverview" style="margin:22px 0;padding:20px;border:1px solid #e5e7eb;border-radius:16px;background:#fff">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-  <div><h2 style="margin:0;color:#17191f">Business overview</h2><p style="margin:5px 0 0;color:#667085">Store performance and support workload at a glance.</p></div>
-  <button type="button" id="itBusinessOverviewRefresh" style="background:#e00000;color:#fff;border:0;border-radius:9px;padding:10px 15px;cursor:pointer">Refresh overview</button>
- </div>
- <div id="itBusinessOverviewStatus" style="margin:12px 0;color:#667085">Loading business overview…</div>
- <div id="itBusinessOverviewCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px"></div>
- <div id="itBusinessOverviewBreakdown" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"></div>
-</section>
-<script>
-(function(){
- const status=document.getElementById('itBusinessOverviewStatus');
- const cards=document.getElementById('itBusinessOverviewCards');
- const breakdown=document.getElementById('itBusinessOverviewBreakdown');
- const money=cents=>'R '+(Number(cents||0)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
- function card(label,value){return '<div style="padding:15px;border:1px solid #ececec;border-radius:12px;background:#fffafa"><div style="font-size:13px;color:#667085">'+label+'</div><strong style="display:block;font-size:24px;color:#e00000;margin-top:6px">'+value+'</strong></div>'}
- function list(title,obj){return '<div style="padding:14px;border:1px solid #ececec;border-radius:12px"><strong>'+title+'</strong><div style="margin-top:8px;line-height:1.9">'+Object.entries(obj||{}).map(([k,v])=>'<div style="display:flex;justify-content:space-between;gap:10px"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div></div>'}
- async function load(){
-  status.textContent='Loading business overview…';
-  try{
-   const response=await fetch('/api/admin/business-overview',{credentials:'same-origin'});
-   const data=await response.json();
-   if(!response.ok||!data.success)throw new Error(data.message||'Unable to load overview');
-   cards.innerHTML=card('Paid store orders',data.store.paidOrders)+card('Pending payments',data.store.pendingOrders)+card('Store revenue',money(data.store.revenueCents))+card('Support statuses',Object.values(data.support||{}).reduce((n,v)=>n+Number(v||0),0));
-   breakdown.innerHTML=list('Order fulfilment',data.store.fulfilment)+list('Support workload',data.support);
-   status.textContent='Updated '+new Date(data.generatedAt).toLocaleString();
-  }catch(error){status.textContent=error.message+' — check that you are signed in as an administrator.'}
- }
- document.getElementById('itBusinessOverviewRefresh')?.addEventListener('click',load);
- load();
-})();
-</script>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -735,40 +476,84 @@ body>.main-shell #itBusinessOverviewCards>*,body>.main-shell #itBusinessOverview
 })();
 </script>
 
-
-
-
-<script id="it-remove-visible-backslash-n-v2">
+<section class="admin-card" id="itBusinessOverview" style="margin:22px 0;padding:20px;border:1px solid #e5e7eb;border-radius:16px;background:#fff">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div><h2 style="margin:0;color:#17191f">Business overview</h2><p style="margin:5px 0 0;color:#667085">Store performance and support workload at a glance.</p></div>
+  <button type="button" id="itBusinessOverviewRefresh" style="background:#e00000;color:#fff;border:0;border-radius:9px;padding:10px 15px;cursor:pointer">Refresh overview</button>
+ </div>
+ <div id="itBusinessOverviewStatus" style="margin:12px 0;color:#667085">Loading business overview…</div>
+ <div id="itBusinessOverviewCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px"></div>
+ <div id="itBusinessOverviewBreakdown" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"></div>
+</section>
+<script>
 (function(){
-  function cleanText(node){
-    if(node&&node.nodeType===Node.TEXT_NODE&&typeof node.nodeValue==='string'&&node.nodeValue.includes('\\n')){
-      node.nodeValue=node.nodeValue.replace(/\\n/g,'');
-    }
-  }
-  function cleanTree(root){
-    if(!root)return;
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    while(walker.nextNode())cleanText(walker.currentNode);
-  }
-  function start(){
-    if(!document.body)return;
-    cleanTree(document.body);
-    const observer=new MutationObserver(records=>{
-      for(const record of records){
-        if(record.type==='characterData')cleanText(record.target);
-        record.addedNodes&&record.addedNodes.forEach(node=>{
-          if(node.nodeType===Node.TEXT_NODE)cleanText(node);
-          else if(node.nodeType===Node.ELEMENT_NODE)cleanTree(node);
-        });
-      }
-    });
-    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
-  else start();
+ const status=document.getElementById('itBusinessOverviewStatus');
+ const cards=document.getElementById('itBusinessOverviewCards');
+ const breakdown=document.getElementById('itBusinessOverviewBreakdown');
+ const money=cents=>'R '+(Number(cents||0)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+ function card(label,value){return '<div style="padding:15px;border:1px solid #ececec;border-radius:12px;background:#fffafa"><div style="font-size:13px;color:#667085">'+label+'</div><strong style="display:block;font-size:24px;color:#e00000;margin-top:6px">'+value+'</strong></div>'}
+ function list(title,obj){return '<div style="padding:14px;border:1px solid #ececec;border-radius:12px"><strong>'+title+'</strong><div style="margin-top:8px;line-height:1.9">'+Object.entries(obj||{}).map(([k,v])=>'<div style="display:flex;justify-content:space-between;gap:10px"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div></div>'}
+ async function load(){
+  status.textContent='Loading business overview…';
+  try{
+   const response=await fetch('/api/admin/business-overview',{credentials:'same-origin'});
+   const data=await response.json();
+   if(!response.ok||!data.success)throw new Error(data.message||'Unable to load overview');
+   cards.innerHTML=card('Paid store orders',data.store.paidOrders)+card('Pending payments',data.store.pendingOrders)+card('Store revenue',money(data.store.revenueCents))+card('Support statuses',Object.values(data.support||{}).reduce((n,v)=>n+Number(v||0),0));
+   breakdown.innerHTML=list('Order fulfilment',data.store.fulfilment)+list('Support workload',data.support);
+   status.textContent='Updated '+new Date(data.generatedAt).toLocaleString();
+  }catch(error){status.textContent=error.message+' — check that you are signed in as an administrator.'}
+ }
+ document.getElementById('itBusinessOverviewRefresh')?.addEventListener('click',load);
+ load();
 })();
 </script>
 
-
+<section id="itStoreOperations" class="dashboard-card" style="margin:20px 0;padding:18px;border:1px solid #e5e7eb;border-radius:14px;background:#fff">
+ <h2 class="card-title">Store operations</h2>
+ <p class="note">Private stock alerts and paid-store sales. Supplier details and purchase costs are not exposed to customers.</p>
+ <div id="itStoreOpsSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0"></div>
+ <div style="border:1px solid #ececec;border-radius:10px;padding:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>Low-stock alerts</strong><button type="button" id="itStoreOpsRefresh" class="refresh-btn">Refresh stock report</button></div>
+  <p class="note">Products with five or fewer units are listed here for replenishment review.</p>
+  <div id="itStoreOpsLowStock" style="overflow-x:auto;font-size:12px">Loading stock report…</div>
+ </div>
+ <div style="border:1px solid #ececec;border-radius:10px;padding:12px;margin-top:12px">
+  <strong>Product profit calculator</strong>
+  <p class="note">Enter your private supplier cost and intended selling price. This calculation is an estimate before payment fees, delivery, tax and overheads.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">
+   <label style="font-size:12px">Supplier cost (R)<input id="itOpsCost" type="number" min="0" step="0.01" style="display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
+   <label style="font-size:12px">Selling price (R)<input id="itOpsPrice" type="number" min="0" step="0.01" style="display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:8px"></label>
+  </div>
+  <button type="button" id="itOpsProfitBtn" class="refresh-btn" style="margin-top:10px">Calculate</button>
+  <div id="itOpsProfitResult" style="margin-top:10px;font-weight:800;color:#e00000" aria-live="polite">Enter both amounts to calculate.</div>
+ </div>
+</section>
+<script id="it-store-operations-admin-v2">
+(function(){
+ const money=c=>'R '+(Number(c||0)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const summary=document.getElementById('itStoreOpsSummary');
+ const stock=document.getElementById('itStoreOpsLowStock');
+ async function load(){
+  if(stock)stock.textContent='Loading stock report…';
+  try{
+   const response=await fetch('/api/admin/store/operations-report',{credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok||!data.success)throw new Error(data.message||'Could not load report');
+   if(summary)summary.innerHTML='<div class="overview-stat"><span>Paid store orders</span><strong>'+data.sales.paidOrders+'</strong></div><div class="overview-stat"><span>Paid store revenue</span><strong>'+money(data.sales.revenueCents)+'</strong></div><div class="overview-stat"><span>Low-stock products</span><strong>'+data.lowStock.length+'</strong></div>';
+   if(stock)stock.innerHTML=data.lowStock.length?'<table style="width:100%;border-collapse:collapse;margin-top:8px"><thead><tr><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Product</th><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">SKU</th><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">Category</th><th style="text-align:right;padding:8px;border-bottom:1px solid #eee">Units left</th></tr></thead><tbody>'+data.lowStock.map(p=>'<tr><td style="padding:8px;border-bottom:1px solid #f1f1f1">'+String(p.name||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</td><td style="padding:8px;border-bottom:1px solid #f1f1f1">'+String(p.sku||'—')+'</td><td style="padding:8px;border-bottom:1px solid #f1f1f1">'+String(p.category||'—')+'</td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f1f1;color:#e00000;font-weight:800">'+Number(p.stock||0)+'</td></tr>').join('')+'</tbody></table>':'<p>No low-stock products right now.</p>';
+  }catch(error){if(stock)stock.textContent=error.message+' — administrator access required.';if(summary)summary.textContent='Store report unavailable.';}
+ }
+ document.getElementById('itStoreOpsRefresh')?.addEventListener('click',load);
+ document.getElementById('itOpsProfitBtn')?.addEventListener('click',()=>{
+  const c=document.getElementById('itOpsCost'),p=document.getElementById('itOpsPrice'),out=document.getElementById('itOpsProfitResult');
+  const cost=Number(c.value),price=Number(p.value);
+  if(!c.value||!p.value||!Number.isFinite(cost)||!Number.isFinite(price)||cost<0||price<0){out.textContent='Enter valid amounts.';return;}
+  const gross=price-cost,margin=price>0?gross/price*100:0,markup=cost>0?gross/cost*100:0;
+  out.textContent='Estimated gross profit: R '+gross.toFixed(2)+' · Margin: '+margin.toFixed(1)+'% · Markup: '+markup.toFixed(1)+'%';
+ });
+ load();
+})();
+</script>
 </body>
 </html>
