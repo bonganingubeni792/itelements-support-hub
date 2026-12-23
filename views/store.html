@@ -1502,16 +1502,23 @@ alt=""></noscript>
     <option value="">All departments</option>
   </select>
 </section>
-<section class="store-personal-lists" aria-label="Your saved products">
- <div class="store-list-heading"><div><span class="toolbar-kicker">YOUR SHORTLIST</span><h3>Saved products</h3><p>Keep products here while you compare your options.</p></div><span id="wishlistCount" class="store-list-count">0 saved</span></div>
- <div id="wishlistProducts" class="store-mini-products"><p class="store-list-empty">You have not saved any products yet. Open a product and choose Save to wishlist.</p></div>
- <div id="recentProductsWrap" hidden><div class="store-list-heading recent-heading"><div><h3>Recently viewed</h3><p>Pick up where you left off.</p></div></div><div id="recentProducts" class="store-mini-products"></div></div>
- <div class="store-quick-actions" aria-label="Shopping shortcuts">
-  <a href="/dashboard.html">My account &amp; orders</a>
-  <a href="https://wa.me/27606181229" target="_blank" rel="noopener">Need help choosing? WhatsApp us</a>
-  <a href="#catalogue">Browse all products</a>
+<details class="store-personal-lists" id="storePersonalLists" aria-label="Saved products and recently viewed">
+ <summary class="store-personal-toggle">
+  <span><strong>Saved products &amp; recently viewed</strong><small>Open your shortlist and recently viewed products</small></span>
+  <span class="store-personal-count" id="wishlistCount">0 saved</span>
+  <span class="store-personal-chevron" aria-hidden="true">⌄</span>
+ </summary>
+ <div class="store-personal-content">
+  <div class="store-list-heading"><div><span class="toolbar-kicker">YOUR SHORTLIST</span><h3>Saved products</h3><p>Keep products here while you compare your options.</p></div></div>
+  <div id="wishlistProducts" class="store-mini-products"><p class="store-list-empty">You have not saved any products yet. Open a product and choose Save to wishlist.</p></div>
+  <div id="recentProductsWrap" hidden><div class="store-list-heading recent-heading"><div><h3>Recently viewed</h3><p>Pick up where you left off.</p></div></div><div id="recentProducts" class="store-mini-products"></div></div>
+  <div class="store-quick-actions" aria-label="Shopping shortcuts">
+   <a href="/dashboard.html">My account &amp; orders</a>
+   <a href="https://wa.me/27606181229" target="_blank" rel="noopener">Need help choosing? WhatsApp us</a>
+   <a href="#catalogue">Browse all products</a>
+  </div>
  </div>
-</section>
+</details>
 <section class="it-store-tools" aria-label="Shopping tools">
  <details>
   <summary>Compare products <span>Compare up to 4 products side by side</span></summary>
@@ -3230,7 +3237,30 @@ renderSyntechBrandStrip();
 @media(max-width:600px){.it-store-tools{grid-template-columns:1fr}}
 </style>
 
-</body></html>
+<style id="it-store-personal-collapse-v1">
+.store-personal-lists{display:block;margin:8px 0 12px;padding:0;border:1px solid #e7e7e7;border-radius:11px;background:#fff;overflow:hidden}
+.store-personal-lists>.store-personal-toggle{display:flex;align-items:center;gap:10px;min-height:43px;padding:8px 12px;cursor:pointer;list-style:none}
+.store-personal-lists>.store-personal-toggle::-webkit-details-marker{display:none}
+.store-personal-toggle>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.store-personal-toggle strong{font-size:12px;color:#222}
+.store-personal-toggle small{font-size:10px;color:#7a7f88}
+.store-personal-count{font-size:10px;font-weight:800;color:#a90000;background:#fff1f1;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.store-personal-chevron{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#fff2f2;color:#c00000;font-size:17px;font-weight:900;transition:transform .18s}
+.store-personal-lists[open] .store-personal-chevron{transform:rotate(180deg)}
+.store-personal-content{padding:8px 12px 11px;border-top:1px solid #f0f0f0}
+.store-personal-content .store-list-heading{margin:4px 0 6px}
+.store-personal-content .store-list-heading h3{font-size:13px;margin:0}
+.store-personal-content .store-list-heading p{font-size:10px;margin:2px 0}
+.store-personal-content .store-list-empty{font-size:11px;margin:0 0 8px}
+.store-personal-content .store-mini-products{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
+.store-personal-content .store-mini-card{flex:0 0 190px;max-width:190px;min-height:54px;padding:5px 7px}
+.store-personal-content .store-mini-open img,.store-personal-content .store-mini-placeholder{width:40px;height:40px;flex-basis:40px}
+.store-personal-content .store-mini-copy strong{font-size:10px}
+.store-personal-content .store-mini-copy b{font-size:10px}
+.store-personal-content .store-quick-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.store-personal-content .store-quick-actions a{font-size:10px;padding:5px 8px}
+@media(max-width:640px){.store-personal-lists>.store-personal-toggle{padding:8px 10px}.store-personal-content{padding:8px 10px}}
+</style>\n</body></html>
 <style id="ite-cart-drawer-above-product-detail-fix">
 /* The cart drawer must sit above the full-screen product detail modal.
    Product detail uses z-index 100100; keep the cart drawer higher so the
