@@ -1,0 +1,200 @@
+/* IT Elements — dedicated phone catalogue layout.
+   Desktop is deliberately untouched. Mobile product cards become Takealot-style
+   horizontal list rows: product image on the left, details/actions on the right. */
+@media screen and (max-width: 760px) {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  #catalogue {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #catalogue #products {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Flatten any old alternating row wrappers on phones.
+     All products are in one clean, vertically scrolling list. */
+  #catalogue .it-product-row,
+  #catalogue .it-product-row-static,
+  #catalogue .it-product-row-slider {
+    display: contents !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+
+  #catalogue .it-product-row-track {
+    display: contents !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  #catalogue .it-product-row-controls {
+    display: none !important;
+  }
+
+  #catalogue #products > .card,
+  #catalogue .it-product-row .card,
+  #catalogue .it-product-row-track > .card {
+    display: grid !important;
+    grid-template-columns: minmax(104px, 34%) minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    align-items: start !important;
+    gap: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 8px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 13px !important;
+    background: #fff !important;
+    box-shadow: 0 2px 9px rgba(20, 28, 40, .045) !important;
+  }
+
+  #catalogue .card > .photo {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: 126px !important;
+    min-height: 126px !important;
+    margin: 0 !important;
+    padding: 5px !important;
+    border-radius: 9px !important;
+    box-sizing: border-box !important;
+    align-self: start !important;
+  }
+
+  #catalogue .card > .photo img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  #catalogue .card > .cardbody {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 4px 5px 4px 11px !important;
+    box-sizing: border-box !important;
+  }
+
+  #catalogue .card h3,
+  #catalogue .card .product-name {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 3 !important;
+    overflow: hidden !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+  }
+
+  #catalogue .card .desc,
+  #catalogue .card .description {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+    overflow: hidden !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+
+  #catalogue .card .price {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    margin-top: 3px !important;
+  }
+
+  #catalogue .card .stock,
+  #catalogue .card .branch-stock-public {
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    font-size: 10px !important;
+  }
+
+  #catalogue .card .card-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-top: 7px !important;
+    padding-top: 0 !important;
+  }
+
+  #catalogue .card .card-actions > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 34px !important;
+    padding: 7px 8px !important;
+    font-size: 11px !important;
+    box-sizing: border-box !important;
+  }
+
+  #catalogue .card .product-ribbon {
+    top: 5px !important;
+    left: 5px !important;
+    font-size: 8px !important;
+    padding: 4px 6px !important;
+  }
+
+  #catalogue .product-pagination {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media screen and (max-width: 390px) {
+  #catalogue .card {
+    grid-template-columns: minmax(92px, 32%) minmax(0, 1fr) !important;
+    padding: 7px !important;
+  }
+  #catalogue .card > .photo {
+    height: 112px !important;
+    min-height: 112px !important;
+  }
+  #catalogue .card > .cardbody {
+    padding-left: 8px !important;
+  }
+  #catalogue .card h3,
+  #catalogue .card .product-name {
+    font-size: 12px !important;
+  }
+}
