@@ -52,28 +52,45 @@
     font-size:12px!important;
   }
 
-  /* Flatten old row wrappers. Every product is a straight vertical list item. */
-  body.store-page #catalogue #products {
-    display:flex!important; flex-direction:column!important; align-items:stretch!important;
-    gap:9px!important; height:auto!important; max-height:none!important;
-    overflow:visible!important; padding:0 0 14px!important;
+  /* Keep the alternating row structure on phones:
+     odd rows are straight full-width cards; even rows are horizontal carousels. */
+  body.store-page #catalogue #products > .it-product-row {
+    display:block!important; width:100%!important; max-width:100%!important;
+    min-width:0!important; margin:0!important; overflow:visible!important;
   }
-  body.store-page #catalogue .it-product-row,
-  body.store-page #catalogue .it-product-row-static,
-  body.store-page #catalogue .it-product-row-slider,
-  body.store-page #catalogue .it-product-row-track {
-    display:contents!important; width:auto!important; max-width:none!important;
-    min-width:0!important; height:auto!important; max-height:none!important;
-    overflow:visible!important; padding:0!important; margin:0!important;
+  body.store-page #catalogue .it-product-row-static {
+    display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-flow:row!important; gap:10px!important;
+    width:100%!important; max-width:100%!important; min-width:0!important;
+    overflow:visible!important;
   }
-  body.store-page #catalogue .it-product-row-controls { display:none!important; }
+  body.store-page #catalogue .it-product-row-slider {
+    display:block!important; width:100%!important; max-width:100%!important;
+    min-width:0!important; overflow:hidden!important;
+  }
+  body.store-page #catalogue .it-product-row-slider .it-product-row-track {
+    display:flex!important; flex-flow:row nowrap!important; align-items:stretch!important;
+    gap:10px!important; width:100%!important; max-width:100%!important; min-width:0!important;
+    margin:0!important; padding:2px 1px 10px!important;
+    overflow-x:auto!important; overflow-y:hidden!important;
+    scroll-snap-type:x mandatory!important; scroll-behavior:smooth!important;
+    -webkit-overflow-scrolling:touch!important; touch-action:pan-x pan-y!important;
+  }
+  body.store-page #catalogue .it-product-row-controls {
+    display:flex!important; justify-content:flex-end!important;
+    gap:7px!important; margin:2px 2px 0!important;
+  }
+  body.store-page #catalogue .it-product-row-controls button {
+    width:34px!important; height:32px!important; border:1px solid #dfe3e8!important;
+    border-radius:8px!important; background:#fff!important; color:#b00000!important;
+    font-size:20px!important; line-height:1!important;
+  }
 
-  /* Takealot-style product row: image left, details right. */
-  body.store-page #catalogue #products > .card,
-  body.store-page #catalogue .it-product-row .card,
+  /* Every product is a compact horizontal card, never a narrow half-column. */
+  body.store-page #catalogue .it-product-row-static > .card,
   body.store-page #catalogue .it-product-row-track > .card {
     display:grid!important;
-    grid-template-columns: minmax(96px, 31%) minmax(0,1fr)!important;
+    grid-template-columns:minmax(96px,31%) minmax(0,1fr)!important;
     grid-template-rows:auto!important;
     align-items:start!important; gap:0!important;
     width:100%!important; min-width:0!important; max-width:100%!important;
@@ -82,6 +99,10 @@
     overflow:hidden!important; border:1px solid #e3e6eb!important;
     border-radius:13px!important; background:#fff!important;
     box-shadow:0 2px 8px rgba(25,35,50,.045)!important;
+  }
+  body.store-page #catalogue .it-product-row-track > .card {
+    flex:0 0 100%!important; width:100%!important; max-width:100%!important;
+    min-width:100%!important; scroll-snap-align:start!important;
   }
   body.store-page #catalogue .card > .photo {
     grid-column:1!important; grid-row:1!important;
