@@ -1,33 +1,27 @@
-/* IT Elements — clean, dedicated phone catalogue.
-   Desktop is deliberately not touched by these rules. */
+/* IT Elements — dedicated phone catalogue layout.
+   This stylesheet is intentionally mobile-only. Desktop styles remain untouched. */
 @media screen and (max-width:760px){
   html,body.store-page{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
   body.store-page #catalogue,
   body.store-page #catalogue .catalogue-layout,
   body.store-page #catalogue .product-area,
   body.store-page #catalogue #products{
-    width:100%!important;max-width:100%!important;min-width:0!important;
+    display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
     box-sizing:border-box!important;
   }
   body.store-page #catalogue{padding:12px 12px 112px!important;margin:0!important;overflow-x:hidden!important}
-  body.store-page #catalogue .catalogue-layout{display:block!important;margin:0!important}
   body.store-page #catalogue .department-sidebar{display:none!important}
-  body.store-page #catalogue .product-area{display:block!important;margin:0!important;padding:0!important}
+  body.store-page #catalogue .product-area{margin:0!important;padding:0!important}
   body.store-page #catalogue .store-personal-lists,
   body.store-page #catalogue .it-store-tools{display:none!important}
 
-  /* Compact search/filter panel so products appear quickly. */
-  body.store-page #catalogue .shop-filters{
-    margin:0 0 12px!important;padding:11px!important;border-radius:14px!important;
-  }
+  /* Compact filters and collection tabs. */
+  body.store-page #catalogue .shop-filters{margin:0 0 12px!important;padding:11px!important;border-radius:14px!important}
   body.store-page #catalogue .search-row{display:flex!important;flex-wrap:nowrap!important;gap:7px!important}
   body.store-page #catalogue .searchbox{flex:1 1 auto!important;min-width:0!important}
   body.store-page #catalogue .searchbox input{width:100%!important;min-width:0!important;font-size:13px!important}
   body.store-page #catalogue .filter-reset{flex:0 0 auto!important;padding:0 10px!important;font-size:11px!important}
-  body.store-page #catalogue .filter-row{
-    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:8px!important;margin-top:9px!important;
-  }
+  body.store-page #catalogue .filter-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:9px!important}
   body.store-page #catalogue .filter-field{min-width:0!important;gap:4px!important}
   body.store-page #catalogue .filter-field:last-child{grid-column:1/-1!important;max-width:none!important}
   body.store-page #catalogue .filter-field>span{font-size:11px!important}
@@ -36,112 +30,110 @@
   body.store-page #catalogue .collection-tabs{display:flex!important;gap:7px!important;width:100%!important}
   body.store-page #catalogue .collection-tabs .collection-tab{flex:1 1 0!important;min-width:0!important;padding:10px 7px!important;font-size:12px!important}
 
-  /* Row 1, 3, 5... are ordinary vertical lists. */
+  /* Alternating catalogue rows: odd rows stack, even rows swipe horizontally. */
   body.store-page #catalogue #products{
     display:flex!important;flex-direction:column!important;align-items:stretch!important;
-    gap:17px!important;height:auto!important;max-height:none!important;
-    overflow:visible!important;margin:0!important;padding:0 0 14px!important;
+    gap:16px!important;height:auto!important;max-height:none!important;overflow:visible!important;
+    margin:0!important;padding:0 0 14px!important;
   }
-  body.store-page #catalogue .it-product-row{position:relative!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important}
+  body.store-page #catalogue #products > .it-product-row{
+    display:block!important;position:relative!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;margin:0!important;box-sizing:border-box!important;
+  }
   body.store-page #catalogue .it-product-row-static{
-    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-    grid-auto-flow:row!important;gap:11px!important;overflow:visible!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;
+    gap:11px!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important;
   }
-  body.store-page #catalogue .it-product-row-static>.card{
-    width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;
-  }
-
-  /* Row 2, 4, 6... are swipe carousels. Each card is a wide, readable tile. */
   body.store-page #catalogue .it-product-row-slider{
-    display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;
+    display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;
   }
-  body.store-page #catalogue .it-product-row-track{
-    display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;
-    gap:10px!important;width:100%!important;min-width:0!important;max-width:100%!important;
-    margin:0!important;padding:2px 1px 11px!important;
-    overflow-x:auto!important;overflow-y:hidden!important;
+  body.store-page #catalogue .it-product-row-slider .it-product-row-track{
+    display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;gap:10px!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;
+    padding:2px 1px 11px!important;overflow-x:auto!important;overflow-y:hidden!important;
     scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;
     -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
-    scrollbar-width:thin!important;box-sizing:border-box!important;
-  }
-  body.store-page #catalogue .it-product-row-track>.card{
-    flex:0 0 91%!important;width:91%!important;min-width:91%!important;max-width:91%!important;
-    margin:0!important;scroll-snap-align:start!important;
-  }
-  body.store-page #catalogue .it-product-row-controls{
-    display:flex!important;justify-content:flex-end!important;gap:7px!important;margin:2px 2px 0!important;
-  }
-  body.store-page #catalogue .it-product-row-controls button{
-    display:grid!important;place-items:center!important;width:38px!important;height:35px!important;
-    border:1px solid #e1e4e9!important;border-radius:9px!important;background:#fff!important;
-    color:#b00000!important;font-size:21px!important;line-height:1!important;
+    box-sizing:border-box!important;
   }
 
-  /* Consistent product tile: image left, details right, no cramped columns. */
-  body.store-page #catalogue .it-product-row .card{
-    display:grid!important;grid-template-columns:clamp(94px,29vw,116px) minmax(0,1fr)!important;
+  /* Strong, explicit card sizing prevents old flex rules from squeezing the details column. */
+  body.store-page #catalogue .it-product-row-static > article.card,
+  body.store-page #catalogue .it-product-row-slider .it-product-row-track > article.card{
+    display:grid!important;grid-template-columns:clamp(104px,30vw,124px) minmax(0,1fr)!important;
     grid-template-rows:auto!important;align-items:start!important;column-gap:11px!important;row-gap:0!important;
-    height:auto!important;min-height:0!important;max-height:none!important;
+    flex:none!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;
     padding:10px!important;box-sizing:border-box!important;overflow:hidden!important;
     border:1px solid #e2e6ec!important;border-radius:14px!important;background:#fff!important;
-    box-shadow:0 3px 12px rgba(20,30,45,.055)!important;
+    box-shadow:0 3px 12px rgba(20,30,45,.055)!important;transform:none!important;
   }
-  body.store-page #catalogue .it-product-row .card>.photo{
-    grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:center!important;
-    width:100%!important;height:clamp(96px,29vw,116px)!important;min-height:0!important;max-height:none!important;
-    margin:0!important;padding:5px!important;box-sizing:border-box!important;background:#fff!important;border-radius:9px!important;
+  body.store-page #catalogue .it-product-row-slider .it-product-row-track > article.card{
+    flex:0 0 100%!important;width:100%!important;min-width:100%!important;max-width:100%!important;
+    scroll-snap-align:start!important;
   }
-  body.store-page #catalogue .it-product-row .card>.photo img{
-    display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
-    object-fit:contain!important;
+  body.store-page #catalogue .it-product-row article.card > .photo{
+    grid-column:1!important;grid-row:1!important;position:relative!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    flex:none!important;width:100%!important;height:clamp(104px,30vw,124px)!important;
+    min-height:0!important;max-height:none!important;margin:0!important;padding:5px!important;
+    box-sizing:border-box!important;background:#fff!important;border-radius:9px!important;overflow:hidden!important;
   }
-  body.store-page #catalogue .it-product-row .card>.cardbody{
+  body.store-page #catalogue .it-product-row article.card > .photo img{
+    display:block!important;width:100%!important;height:100%!important;max-width:100%!important;
+    max-height:100%!important;object-fit:contain!important;object-position:center!important;
+  }
+  body.store-page #catalogue .it-product-row article.card > .cardbody{
     grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;
     align-items:stretch!important;gap:5px!important;width:100%!important;min-width:0!important;
     margin:0!important;padding:1px 1px 1px 0!important;box-sizing:border-box!important;
   }
-  body.store-page #catalogue .it-product-row .card .category{
-    margin:0!important;font-size:9px!important;line-height:1.2!important;letter-spacing:.045em!important;
+  body.store-page #catalogue .it-product-row article.card .category{
+    margin:0!important;font-size:9px!important;line-height:1.2!important;letter-spacing:.04em!important;
   }
-  body.store-page #catalogue .it-product-row .card h3{
+  body.store-page #catalogue .it-product-row article.card h3{
     display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:3!important;
-    overflow:hidden!important;margin:0!important;font-size:13px!important;line-height:1.32!important;font-weight:750!important;
-    overflow-wrap:anywhere!important;word-break:normal!important;
+    overflow:hidden!important;margin:0!important;font-size:14px!important;line-height:1.32!important;
+    font-weight:750!important;overflow-wrap:anywhere!important;word-break:normal!important;
   }
-  body.store-page #catalogue .it-product-row .card .desc{
+  body.store-page #catalogue .it-product-row article.card .desc{
     display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
     overflow:hidden!important;margin:0!important;font-size:10px!important;line-height:1.35!important;color:#697386!important;
   }
-  body.store-page #catalogue .it-product-row .card .card-price-row{
+  body.store-page #catalogue .it-product-row article.card .card-price-row{
     display:flex!important;flex-wrap:wrap!important;align-items:baseline!important;gap:5px!important;margin:2px 0 0!important;
   }
-  body.store-page #catalogue .it-product-row .card .price{
+  body.store-page #catalogue .it-product-row article.card .price{
     display:inline-block!important;white-space:nowrap!important;font-size:clamp(15px,4.2vw,18px)!important;
-    line-height:1.2!important;font-weight:850!important;letter-spacing:-.025em!important;
+    line-height:1.2!important;font-weight:850!important;letter-spacing:-.02em!important;
   }
-  body.store-page #catalogue .it-product-row .card .old{font-size:10px!important}
-  body.store-page #catalogue .it-product-row .card .stock{
+  body.store-page #catalogue .it-product-row article.card .old{font-size:10px!important}
+  body.store-page #catalogue .it-product-row article.card .stock{
     display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:5px!important;
     margin:1px 0 0!important;font-size:10px!important;line-height:1.3!important;
   }
-  /* Branch-by-branch supplier feed is replaced by the single public availability line. */
-  body.store-page #catalogue .it-product-row .card .branch-stock-public{display:none!important}
+  body.store-page #catalogue .it-product-row article.card .branch-stock-public{display:none!important}
 
-  body.store-page #catalogue .it-product-row .card .card-actions{
+  /* Action buttons span the full card width; no squeezed vertical labels. */
+  body.store-page #catalogue .it-product-row article.card .card-actions{
     grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
     gap:7px!important;width:100%!important;max-width:100%!important;margin:10px 0 0!important;padding:0!important;
   }
-  body.store-page #catalogue .it-product-row .card .card-actions>button{
+  body.store-page #catalogue .it-product-row article.card .card-actions > button{
     display:flex!important;align-items:center!important;justify-content:center!important;
-    width:100%!important;min-width:0!important;max-width:100%!important;min-height:39px!important;height:auto!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;min-height:40px!important;height:auto!important;
     margin:0!important;padding:8px 6px!important;font-size:11px!important;line-height:1.2!important;
     white-space:normal!important;overflow-wrap:normal!important;box-sizing:border-box!important;border-radius:9px!important;
   }
-  body.store-page #catalogue .it-product-row .card .card-actions .it-compare-btn{
-    grid-column:1/-1!important;min-height:34px!important;
+  body.store-page #catalogue .it-product-row article.card .card-actions .it-compare-btn{
+    grid-column:1/-1!important;min-height:35px!important;
   }
-  body.store-page #catalogue .it-product-row .card .product-ribbon{
-    top:5px!important;left:5px!important;z-index:2!important;padding:4px 6px!important;font-size:8px!important;
+  body.store-page #catalogue .it-product-row-controls{
+    display:flex!important;justify-content:flex-end!important;gap:8px!important;margin:4px 2px 0!important;
+  }
+  body.store-page #catalogue .it-product-row-controls button{
+    display:grid!important;place-items:center!important;width:40px!important;height:36px!important;
+    border:1px solid #e1e4e9!important;border-radius:9px!important;background:#fff!important;
+    color:#b00000!important;font-size:21px!important;line-height:1!important;
   }
   body.store-page #catalogue .product-pagination{
     display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important;
@@ -149,10 +141,11 @@
   }
 }
 @media screen and (max-width:380px){
-  body.store-page #catalogue .it-product-row .card{
-    grid-template-columns:88px minmax(0,1fr)!important;column-gap:9px!important;padding:9px!important;
+  body.store-page #catalogue .it-product-row-static > article.card,
+  body.store-page #catalogue .it-product-row-slider .it-product-row-track > article.card{
+    grid-template-columns:96px minmax(0,1fr)!important;column-gap:9px!important;padding:9px!important;
   }
-  body.store-page #catalogue .it-product-row .card>.photo{height:88px!important}
-  body.store-page #catalogue .it-product-row-track>.card{flex-basis:94%!important;width:94%!important;min-width:94%!important;max-width:94%!important}
-  body.store-page #catalogue .it-product-row .card .price{font-size:15px!important}
+  body.store-page #catalogue .it-product-row article.card > .photo{height:96px!important}
+  body.store-page #catalogue .it-product-row article.card h3{font-size:13px!important}
+  body.store-page #catalogue .it-product-row article.card .price{font-size:15px!important}
 }
