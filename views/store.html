@@ -3177,7 +3177,7 @@ renderSyntechBrandStrip();
   const rows=compareIds.map(id=>catalogue.find(p=>String(p._id)===id)).filter(Boolean);
   if(!rows.length){host.innerHTML='<p class="it-tool-muted">Choose Compare on product cards to add products here.</p>';return;}
   host.innerHTML='<div class="it-compare-scroll"><table><thead><tr><th>Specification</th>'+rows.map(p=>'<th>'+safe(p.name)+'</th>').join('')+'</tr></thead><tbody>'+
-   [['Price',p=>money(p.price)],['Category',p=>p.category||'—'],['SKU',p=>p.sku||'—'],['Availability',p=>Number(p.stock)>0?String(p.stock)+' in stock':'Contact to confirm'],['Supplier',p=>p.supplier||'—']].map(([label,fn])=>'<tr><th>'+label+'</th>'+rows.map(p=>'<td>'+safe(fn(p))+'</td>').join('')+'</tr>').join('')+
+   [['Price',p=>money(p.price)],['Category',p=>p.category||'—'],['SKU',p=>p.sku||'—'],['Availability',p=>Number(p.stock)>0?String(p.stock)+' in stock':'Contact to confirm']].map(([label,fn])=>'<tr><th>'+label+'</th>'+rows.map(p=>'<td>'+safe(fn(p))+'</td>').join('')+'</tr>').join('')+
    '</tbody></table></div><button type="button" class="it-tool-clear" id="itClearCompare">Clear comparison</button>';
   $id('itClearCompare')?.addEventListener('click',()=>{compareIds.splice(0);document.querySelectorAll('.it-compare-btn').forEach(b=>b.textContent='＋ Compare');renderCompare();});
  }
