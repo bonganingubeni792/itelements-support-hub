@@ -197,27 +197,6 @@ const StoreCustomerCart = mongoose.model('StoreCustomerCart', new mongoose.Schem
 }, { collection: 'storecustomercarts' }));
 
 // PayFast purchases
-
-const StoreQuoteRequest = mongoose.model('StoreQuoteRequest', new mongoose.Schema({
-    name: { type: String, required: true, trim: true, maxlength: 100 },
-    email: { type: String, required: true, lowercase: true, trim: true, maxlength: 180 },
-    phone: { type: String, default: '', trim: true, maxlength: 30 },
-    company: { type: String, default: '', trim: true, maxlength: 120 },
-    items: { type: [mongoose.Schema.Types.Mixed], default: [] },
-    notes: { type: String, default: '', maxlength: 2000 },
-    status: { type: String, enum: ['new','contacted','quoted','closed'], default: 'new' },
-    createdAt: { type: Date, default: Date.now }
-}, { collection: 'storequoterequests' }));
-
-const StoreWarrantyRegistration = mongoose.model('StoreWarrantyRegistration', new mongoose.Schema({
-    orderPaymentId: { type: String, required: true, trim: true, index: true },
-    customerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
-    productId: { type: String, default: '' },
-    productName: { type: String, required: true, trim: true, maxlength: 160 },
-    serialNumber: { type: String, required: true, trim: true, maxlength: 120 },
-    purchaseDate: { type: Date, default: null },
-    createdAt: { type: Date, default: Date.now }
-}, { collection: 'storewarrantyregistrations' }));
 const PayFastPurchase = mongoose.model('PayFastPurchase', new mongoose.Schema({
     paymentId: { type: String, required: true, unique: true },
     userEmail: { type: String, default: '', lowercase: true, trim: true },
@@ -1324,7 +1303,7 @@ app.get('/api/store/products', async (req, res) => {
         res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
 
         const products = await StoreProduct.find({ status: 'active' })
-            .select('name sku supplier category description price compareAtPrice supplierRrp stock branchStock imageUrl images status featured createdAt')
+            .select('name sku category description price compareAtPrice stock branchStock imageUrl images status featured createdAt')
             .sort({ featured: -1, createdAt: -1 })
             .lean();
 
@@ -1402,75 +1381,6 @@ app.patch('/api/admin/store/orders/:id/fulfilment', checkAdminAuth, async (req, 
 
 
 // CUSTOMER: View the signed-in customer's store orders and fulfilment progress.
-
-// CUSTOMER: Submit a business/bulk product quotation request.
-app.post('/api/store/quotes', async (req, res) => {
-    try {
-        const name = String(req.body.name || '').trim().slice(0,100);
-        const email = String(req.body.email || '').trim().toLowerCase().slice(0,180);
-        const phone = String(req.body.phone || '').trim().slice(0,30);
-        const company = String(req.body.company || '').trim().slice(0,120);
-        const notes = String(req.body.notes || '').trim().slice(0,2000);
-        const items = Array.isArray(req.body.items) ? req.body.items.slice(0,20).map(x => ({
-            productId: String(x.productId || '').slice(0,80),
-            name: String(x.name || '').trim().slice(0,120),
-            quantity: Math.max(1, Math.min(999, Math.floor(Number(x.quantity) || 1)))
-        })).filter(x => x.name) : [];
-        if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!phone && !company) || !items.length) {
-            return res.status(400).json({ success:false, message:'Please provide your name, valid email, phone or company, and at least one product.' });
-        }
-        const quote = await StoreQuoteRequest.create({ name,email,phone,company,items,notes });
-        return res.status(201).json({ success:true, reference:String(quote._id), message:'Your quotation request has been received. IT Elements will contact you.' });
-    } catch (err) {
-        console.error('Store quotation request error:', err.message);
-        return res.status(500).json({ success:false, message:'Could not submit your quotation request.' });
-    }
-});
-
-// CUSTOMER: Track an order using the PayFast payment reference and checkout email.
-app.post('/api/store/order-tracking', async (req, res) => {
-    try {
-        const paymentId = String(req.body.paymentId || '').trim().slice(0,100);
-        const email = String(req.body.email || '').trim().toLowerCase().slice(0,180);
-        if (!paymentId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            return res.status(400).json({ success:false, message:'Enter your order reference and checkout email.' });
-        }
-        const order = await PayFastPurchase.findOne({
-            paymentId, purchaseType:'storeOrder', userEmail:email
-        }).select('paymentId userEmail amount status paidAt createdAt fulfilmentStatus orderDetails').lean();
-        if (!order) return res.status(404).json({ success:false, message:'We could not find an order matching those details.' });
-        return res.json({ success:true, order:{
-            paymentId:order.paymentId, amount:order.amount, status:order.status,
-            paidAt:order.paidAt, createdAt:order.createdAt, fulfilmentStatus:order.fulfilmentStatus,
-            items:(order.orderDetails?.items||[]).map(x=>({name:x.name,quantity:x.quantity}))
-        }});
-    } catch (err) {
-        console.error('Store order tracking error:',err.message);
-        return res.status(500).json({success:false,message:'Could not retrieve this order.'});
-    }
-});
-
-// CUSTOMER: Register a product warranty against a paid IT Elements store order.
-app.post('/api/store/warranty', async (req, res) => {
-    try {
-        const orderPaymentId=String(req.body.orderPaymentId||'').trim().slice(0,100);
-        const email=String(req.body.email||'').trim().toLowerCase().slice(0,180);
-        const productId=String(req.body.productId||'').trim().slice(0,80);
-        const productName=String(req.body.productName||'').trim().slice(0,160);
-        const serialNumber=String(req.body.serialNumber||'').trim().slice(0,120);
-        if(!orderPaymentId||!productName||serialNumber.length<3||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-            return res.status(400).json({success:false,message:'Enter your order reference, checkout email, product and serial number.'});
-        const order=await PayFastPurchase.findOne({paymentId:orderPaymentId,purchaseType:'storeOrder',userEmail:email,status:'paid'}).lean();
-        if(!order)return res.status(404).json({success:false,message:'A paid order matching those details could not be found.'});
-        const purchased=(order.orderDetails?.items||[]).some(x=>(productId&&String(x.productId)===productId)||String(x.name||'').toLowerCase()===productName.toLowerCase());
-        if(!purchased)return res.status(400).json({success:false,message:'That product does not appear on this order.'});
-        const exists=await StoreWarrantyRegistration.findOne({orderPaymentId,customerEmail:email,serialNumber});
-        if(exists)return res.status(409).json({success:false,message:'This serial number is already registered for this order.'});
-        await StoreWarrantyRegistration.create({orderPaymentId,customerEmail:email,productId,productName,serialNumber,purchaseDate:order.paidAt||order.createdAt});
-        return res.status(201).json({success:true,message:'Warranty registration received.'});
-    }catch(err){console.error('Store warranty registration error:',err.message);return res.status(500).json({success:false,message:'Could not register this warranty.'});}
-});
-
 app.get('/api/client/store-orders', checkUserAuth, async (req, res) => {
     try {
         const email = normaliseEmail(req.session.user?.email || req.session.userEmail || '');
@@ -1489,25 +1399,25 @@ app.get('/api/client/store-orders', checkUserAuth, async (req, res) => {
 
 // ADMIN: Business overview for store sales, order pipeline and support workload.
 
-// ADMIN: Review incoming store quotation requests.
-app.get('/api/admin/store/quotes', checkAdminAuth, async (req,res) => {
+// ADMIN: Low-stock alerts and paid-store sales summary. Supplier and cost fields are never returned.
+app.get('/api/admin/store/operations-report', checkAdminAuth, async (req,res) => {
     try {
-        const quotes=await StoreQuoteRequest.find({}).sort({createdAt:-1}).limit(250).lean();
-        return res.json({success:true,quotes});
+        const [lowStock, sales] = await Promise.all([
+            StoreProduct.find({status:'active',stock:{$lte:5}})
+                .select('name sku category stock')
+                .sort({stock:1,name:1}).limit(100).lean(),
+            PayFastPurchase.aggregate([
+                {$match:{purchaseType:'storeOrder',status:'paid'}},
+                {$group:{_id:null,orders:{$sum:1},revenueCents:{$sum:'$amount'}}}
+            ])
+        ]);
+        return res.json({success:true,lowStock, sales:{
+            paidOrders:Number(sales[0]?.orders||0),
+            revenueCents:Number(sales[0]?.revenueCents||0)
+        }});
     } catch(err) {
-        console.error('Admin store quotes error:',err.message);
-        return res.status(500).json({success:false,message:'Could not load quotation requests.'});
-    }
-});
-
-// ADMIN: Review warranty registrations.
-app.get('/api/admin/store/warranties', checkAdminAuth, async (req,res) => {
-    try {
-        const warranties=await StoreWarrantyRegistration.find({}).sort({createdAt:-1}).limit(250).lean();
-        return res.json({success:true,warranties});
-    } catch(err) {
-        console.error('Admin warranty registrations error:',err.message);
-        return res.status(500).json({success:false,message:'Could not load warranty registrations.'});
+        console.error('Admin store operations report error:',err.message);
+        return res.status(500).json({success:false,message:'Could not load store operations report.'});
     }
 });
 
