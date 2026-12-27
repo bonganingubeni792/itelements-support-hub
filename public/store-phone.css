@@ -96,5 +96,31 @@
  #products .cardbody .category {min-height:2.6em!important}
  #products .cardbody .card-price-row {min-height:2em!important}
  #products .card-actions button:first-child {min-height:48px!important}
+  /* Mobile top section and equal-width collection tabs */
+  body.store-page .hero {padding:10px 12px!important}
+  body.store-page .hero-actions {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;margin-top:6px!important}
+  body.store-page .hero-actions :is(.hero-link,.hero-cta) {display:flex!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;min-height:44px!important;width:100%!important;min-width:0!important;margin:0!important;padding:3px 4px!important;line-height:1.2!important;text-align:center!important;white-space:normal!important}
+  #catalogue .catalogue-heading .collection-tabs {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;width:100%!important;box-sizing:border-box!important;padding:0!important;margin:0 0 10px!important}
+  #catalogue .collection-tabs .collection-tab {display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;min-height:44px!important;height:auto!important;font-size:clamp(12px,3.4vw,14px)!important;line-height:1.25!important;padding:6px 3px!important;white-space:normal!important;gap:4px!important}
+  #products .cardbody .card-price-row {align-items:flex-start!important;align-content:flex-start!important;min-height:3em!important;flex-direction:column!important;gap:2px!important}
+  #products .cardbody .stock {min-height:2.6em!important}
+  #products .card-actions button:first-child {min-height:50px!important}
+  #products .card-actions button,#productPagination button {scroll-margin-block:90px!important}
+  #catalogue #productPagination {padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
+  body.store-page:has(#drawer[aria-hidden="false"],#checkoutModal[aria-hidden="false"],#productModal[aria-hidden="false"]) .ite-mobile-bottom-nav {display:none!important}
+
+  /* Share row heights within each product pair, including the sliding shelves. */
+  @supports (grid-template-rows:subgrid) {
+   #products .rail-track {grid-template-rows:repeat(7,auto)!important}
+   #products .card {display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:subgrid!important;grid-row:span 7!important;row-gap:5px!important}
+   #products .card .photo {grid-row:1!important;align-self:start!important}
+   #products .card .cardbody {display:grid!important;grid-row:2 / 8!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:subgrid!important;row-gap:5px!important;padding-top:0!important}
+   #products .cardbody .category {grid-row:1!important;min-height:0!important}
+   #products .cardbody h3 {grid-row:2!important;min-height:0!important}
+   #products .cardbody .card-price-row {grid-row:3!important;min-height:0!important}
+   #products .cardbody .stock {grid-row:4!important;min-height:0!important}
+   #products .cardbody .branch-stock-public {grid-row:5!important;align-self:start!important}
+   #products .cardbody .card-actions {grid-row:6!important;align-self:end!important;margin:0!important;padding:0!important}
+  }
  }
 }
