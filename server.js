@@ -2,7 +2,10 @@ const express = require('express');
 const mongoose = require('mongoose');
 const path = require('path');
 const session = require('express-session');
-const { MongoStore } = require('connect-mongo');
+const mongoModule = require('connect-mongo');
+const MongoStore = [mongoModule.MongoStore, mongoModule.default, mongoModule]
+    .find(candidate => typeof candidate?.create === 'function');
+if (!MongoStore) throw Error('Unsupported connect-mongo module. No MongoStore.create export found.');
 const cors = require('cors');
 const multer = require('multer');
 const crypto = require('crypto');
@@ -89,14 +92,14 @@ function payfastConfig() {
     };
 }
 
-// Database connection
-if (dbURI) {
-    mongoose.connect(dbURI)
-        .then(() => console.log('📁 Database connection established successfully'))
-        .catch(err => console.error('❌ Cloud Database communication failure:', err.message));
-} else {
-    console.warn('⚠️ MONGODB_URI is not set; database features will not connect.');
-}
+// Validate configuration before opening database or session connections.
+const production = process.env.NODE_ENV === 'production';
+if (production && !process.env.SESSION_SECRET?.trim()) throw Error('SESSION_SECRET must be set in production.');
+if (production && !dbURI?.trim()) throw Error('MONGODB_URI must be set in production.');
+if (production && process.env.ADMIN_PASSWORD && !process.env.ADMIN_EMAIL?.trim())
+    throw Error('ADMIN_EMAIL is required when ADMIN_PASSWORD is configured.');
+const databaseReady = dbURI ? mongoose.connect(dbURI) : null;
+if (!databaseReady) console.warn('MONGODB_URI is missing. Database features are disabled.');
 
 // Customer accounts
 const UserAccount = mongoose.model('UserAccount', new mongoose.Schema({
@@ -601,7 +604,16 @@ const CustomerReview = mongoose.model('CustomerReview', new mongoose.Schema({
 
 
 // Middleware
-app.use(cors());
+app.disable('x-powered-by');
+app.use(cors({origin:false}));
+app.use((req,res,next)=>{
+    if (req.path.startsWith('/api/') || req.path.startsWith('/admin') || req.path.startsWith('/client/'))
+        res.set('Cache-Control','private, no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.path !== '/webhooks/payfast' &&
+        req.headers['sec-fetch-site'] === 'cross-site') return res.status(403).send('Cross-site submission denied.');
+    next();
+});
 
 app.use((req, res, next) => {
     res.setHeader(
@@ -660,6 +672,7 @@ function payfastSignature(fields, passphrase = '') {
 }
 
 function safeSignatureEqual(provided, expected) {
+    if (!/^[a-f0-9]{32}$/i.test(String(provided))) return false;
     const left = Buffer.from(String(provided || '').toLowerCase(), 'hex');
     const right = Buffer.from(String(expected || '').toLowerCase(), 'hex');
 
@@ -714,6 +727,7 @@ async function markPayFastPurchasePaid(fields) {
         return purchase;
     }
 
+    if (!/^\d+(?:\.\d{1,2})?$/.test(String(fields.amount_gross))) return purchase;
     const paidAmount = Math.round(Number(fields.amount_gross) * 100);
 
     if (
@@ -747,6 +761,30 @@ async function markPayFastPurchasePaid(fields) {
                 user?.invoiceProUntil?.getTime() || 0
             ) + 30 * 24 * 60 * 60 * 1000
         );
+    }
+
+    if (purchase.purchaseType === 'storeOrder') {
+        const items = purchase.orderDetails?.items;
+        if (!Array.isArray(items) || !items.length) throw Error('Missing order items');
+        // A retry must never deduct stock a second time. MongoDB commits both
+        // the pending-to-paid transition and all inventory writes together.
+        await mongoose.connection.transaction(async session => {
+            const changed = await PayFastPurchase.updateOne(
+                { _id: purchase._id, status: 'pending' }, { $set: update }, { session }
+            );
+            if (!changed.modifiedCount) return;
+            for (const item of items) {
+                if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || !item.productId)
+                    throw Error('Invalid order line');
+                const result = await StoreProduct.updateOne(
+                    { _id: item.productId, stock: { $gte: item.quantity } },
+                    { $inc: { stock: -item.quantity }, $set: { updatedAt: paidAt } },
+                    { session }
+                );
+                if (result.modifiedCount !== 1) throw Error('Paid order requires stock reconciliation');
+            }
+        });
+        return purchase;
     }
 
     const saved = await PayFastPurchase.updateOne(
@@ -783,15 +821,6 @@ async function markPayFastPurchasePaid(fields) {
                 'Open the Invoice Maker from your customer portal to create invoices and quotes.'
             ]
         );
-    }
-
-    if (saved.modifiedCount && purchase.purchaseType === 'storeOrder' && Array.isArray(purchase.orderDetails?.items)) {
-        for (const item of purchase.orderDetails.items) {
-            await StoreProduct.updateOne(
-                { _id: item.productId, stock: { $gte: item.quantity } },
-                { $inc: { stock: -item.quantity }, $set: { updatedAt: paidAt } }
-            );
-        }
     }
 
     if (purchase.purchaseType === 'plan' && saved.modifiedCount) {
@@ -836,6 +865,7 @@ app.post('/webhooks/payfast', async (req, res) => {
                 ];
             });
 
+        if (new Set(pairs.map(([key])=>key)).size!==pairs.length) return res.status(400).send('Duplicate payment fields.');
         const fields = Object.fromEntries(pairs);
 
         if (
@@ -891,29 +921,38 @@ app.post('/webhooks/payfast', async (req, res) => {
 // JSON request support
 app.use(express.json({ limit: '60mb' }));
 
-if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
-    throw new Error('SESSION_SECRET must be set in production.');
-}
+
 
 if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
 }
 
 // Customer and administrator sessions
-app.use(session({
-    name: 'itelements.sid',
-    secret: process.env.SESSION_SECRET || randomUUID(),
-    resave: false,
-    saveUninitialized: false,
-    rolling: true,
-    ...(dbURI ? { store: MongoStore.create({ mongoUrl: dbURI, collectionName: 'sessions', ttl: 14 * 24 * 60 * 60 }) } : {}),
-    cookie: {
-        maxAge: 14 * 24 * 60 * 60 * 1000,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        httpOnly: true
-    }
-}));
+let sessionHandler;
+function initialiseSessions() {
+    // Reuse the connected Mongoose client so a DNS failure cannot start a second connection.
+    const store = dbURI ? MongoStore.create({
+        client: mongoose.connection.getClient(),
+        dbName: mongoose.connection.name,
+        collectionName: 'sessions',
+        ttl: 14 * 24 * 60 * 60
+    }) : undefined;
+    sessionHandler = session({
+        name: 'itelements.sid',
+        secret: process.env.SESSION_SECRET || randomUUID(),
+        resave: false,
+        saveUninitialized: false,
+        rolling: true,
+        ...(store ? {store} : {}),
+        cookie: {
+            maxAge: 14 * 24 * 60 * 60 * 1000,
+            secure: production,
+            sameSite: 'lax',
+            httpOnly: true
+        }
+    });
+}
+app.use((req,res,next)=>sessionHandler(req,res,next));
 
 function checkAdminAuth(req, res, next) {
     if (req.session && req.session.isAdmin) {
@@ -923,10 +962,7 @@ function checkAdminAuth(req, res, next) {
     return res.redirect('/client/login');
 }
 
-// Private IT Elements Store Manager
-app.get(['/admin/store', '/admin/store/'], checkAdminAuth, (req, res) => {
-    res.sendFile(path.join(viewsPath, 'store-admin.html'));
-});
+
 
 
 function checkUserAuth(req, res, next) {
@@ -937,7 +973,7 @@ function checkUserAuth(req, res, next) {
     if (!req.session) req.session = {};
     if (req.path === '/dashboard' || req.path === '/dashboard/') {
         req.session.returnTo = '/dashboard';
-    } else if (req.path === '/account' || req.path === '/account/') {
+    } else if (req.path === '/account' || req.path === '/account/' || req.path === '/account.html') {
         req.session.returnTo = '/account';
     } else if (
         req.path === '/tools/invoices' ||
@@ -968,8 +1004,12 @@ app.get('/dashboard.html', checkUserAuth, (req, res) => {
     res.sendFile(path.join(viewsPath, 'dashboard.html'));
 });
 
-// Invoice Maker is public. Customer dashboards remain protected.
-app.get('/invoice-maker.html', (req, res) => {
+// Keep direct HTML paths behind the same guards as their aliases.
+app.get('/account.html', checkUserAuth, (req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    res.sendFile(path.join(viewsPath,'account.html'));
+});
+app.get('/invoice-maker.html', checkUserAuth, (req, res) => {
     res.sendFile(path.join(viewsPath, 'invoice-maker.html'));
 });
 
@@ -982,7 +1022,14 @@ app.get('/favicon.ico', (req, res) => {
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 // Public website pages.
-app.use(express.static(viewsPath, { index: false }));
+// Serve only known public HTML. Private templates must use guarded routes above.
+const publicViews = express.static(viewsPath, { index:false, redirect:false });
+const privateViews = new Set(['account.html','admin.html','store-admin.html','dashboard.html','invoice-maker.html']);
+app.use((req,res,next)=>{
+    const file=req.path.slice(1);
+    if (!/^[a-z0-9-]+\.html$/.test(file) || privateViews.has(file)) return next();
+    return publicViews(req,res,next);
+});
 
 // Backwards-compatible asset URL used by product images and logos.
 app.use('/assets', express.static(path.join(__dirname, 'public')));
@@ -1216,7 +1263,7 @@ app.post('/api/admin/store/upload-image', checkAdminAuth, async (req, res) => {
 // PUBLIC: Load active products for the online store
 function getStoreCartOwner(req) {
     const customerEmail = String(req.session?.userEmail || '').trim().toLowerCase();
-    if (customerEmail) return customerEmail;
+    if (customerEmail && customerEmail!=='admin@itelements.help') return customerEmail;
     // Admin sessions do not carry a customer email. Give the single IT Elements
     // admin account its own stable cart identity instead of silently using guest storage.
     if (req.session?.isAdmin) return 'admin@itelements.help';
@@ -1258,17 +1305,19 @@ app.put('/api/store/cart', async (req, res) => {
         return res.status(401).json({ success: false, message: 'Please sign in to save your cart.' });
     }
     try {
-        const incoming = Array.isArray(req.body?.items) ? req.body.items : [];
+        if (!Array.isArray(req.body?.items)) return res.status(400).json({success:false,message:'Cart items required.'});
+        const incoming = req.body.items;
         if (incoming.length > 100) {
             return res.status(400).json({ success: false, message: 'Your cart contains too many different products.' });
         }
         const merged = new Map();
         for (const item of incoming) {
             const id = String(item?.id || item?.productId || '');
-            const qty = Math.floor(Number(item?.qty ?? item?.quantity));
+            const qty = Number(item?.qty ?? item?.quantity);
             if (!mongoose.isValidObjectId(id) || !Number.isInteger(qty) || qty < 1 || qty > 999) {
                 return res.status(400).json({ success: false, message: 'One of the cart items is invalid.' });
             }
+            if ((merged.get(id)||0)+qty>999) return res.status(400).json({success:false,message:'Quantity is too high.'});
             merged.set(id, (merged.get(id) || 0) + qty);
         }
         const ids = [...merged.keys()];
@@ -1286,7 +1335,7 @@ app.put('/api/store/cart', async (req, res) => {
         await StoreCustomerCart.findOneAndUpdate(
             { ownerEmail: email },
             { $set: { items, updatedAt: new Date() }, $setOnInsert: { ownerEmail: email } },
-            { upsert: true, new: true, runValidators: true }
+            { upsert: true, returnDocument: 'after', runValidators: true }
         );
         return res.json({ success: true, saved: items.length });
     } catch (err) {
@@ -1296,27 +1345,8 @@ app.put('/api/store/cart', async (req, res) => {
 });
 
 
-app.get('/api/store/products', async (req, res) => {
-    try {
-        // Product catalogue data changes infrequently. A short browser cache
-        // avoids repeatedly downloading the same catalogue on every visit.
-        res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
-
-        const products = await StoreProduct.find({ status: 'active' })
-            .select('name sku category description price compareAtPrice stock branchStock imageUrl images status featured createdAt')
-            .sort({ featured: -1, createdAt: -1 })
-            .lean();
-
-        return res.json({ success: true, products });
-    } catch (err) {
-        console.error('Public store products error:', err.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Could not load store products.',
-            products: []
-        });
-    }
-});
+const publicStore = require('./catalogue');
+app.get('/api/store/products', publicStore.catalogue(StoreProduct));
 
 // Load the full image gallery only when a customer opens a product.
 app.get('/api/store/products/:id', async (req, res) => {
@@ -1328,7 +1358,7 @@ app.get('/api/store/products/:id', async (req, res) => {
         const product = await StoreProduct.findOne({
             _id: req.params.id,
             status: 'active'
-        }).select('-__v').lean();
+        }).select(publicStore.fields).lean();
 
         if (!product) {
             return res.status(404).json({ success: false, message: 'Product not found.' });
@@ -1341,6 +1371,79 @@ app.get('/api/store/products/:id', async (req, res) => {
         return res.status(500).json({ success: false, message: 'Could not load this product.' });
     }
 });
+
+// Customer store tools. Validate before querying and project only public fields.
+function requestText(value, limit, optional = false) {
+    if (optional && (value == null || value === '')) return '';
+    if (typeof value !== 'string' || !value.trim() || value.length > limit)
+        throw Object.assign(Error('Please check the supplied details.'), { inputError: true });
+    return value.trim();
+}
+const toolLimits = new Map();
+function storeTool(handler) {
+    return async (req,res) => {
+        res.set('Cache-Control','private, no-store');
+        const now = Date.now();
+        const key = req.ip || 'unknown';
+        if (toolLimits.size >= 5000) {
+            for (const [ip,entry] of toolLimits) if (entry.until <= now) toolLimits.delete(ip);
+        }
+        const prior = toolLimits.get(key);
+        const limit = prior && prior.until > now ? prior : {count:0,until:now+60000};
+        if ((!prior && toolLimits.size >= 5000) || ++limit.count > 20)
+            return res.status(429).json({success:false,message:'Please try again in a minute.'});
+        toolLimits.set(key,limit);
+        try {
+            const body = req.body || {};
+            const email = requestText(body.email,254).toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+                return res.status(400).json({success:false,message:'Enter a valid email address.'});
+            return await handler(body,email,res);
+        } catch(err) {
+            return res.status(err.inputError ? 400 : 500).json({success:false,
+                message:err.inputError ? err.message : 'The request could not be processed. Please try again.'});
+        }
+    };
+}
+async function customerOrder(reference,email) {
+    const paymentId = requestText(reference,64);
+    if (!/^ite-[0-9a-f-]{36}$/i.test(paymentId)) return null;
+    return PayFastPurchase.findOne({paymentId,purchaseType:'storeOrder',
+        $or:[{'orderDetails.checkoutEmail':email},{'orderDetails.checkoutEmail':{$exists:false},userEmail:email}]
+    }).select('paymentId status fulfilmentStatus amount orderDetails.items').lean();
+}
+app.post('/api/store/order-tracking',storeTool(async (body,email,res)=>{
+    const order = await customerOrder(body.paymentId,email);
+    if (!order) return res.status(404).json({success:false,message:'Check the order reference and checkout email.'});
+    return res.json({success:true,order:{
+        paymentId:order.paymentId,status:order.status,fulfilmentStatus:order.fulfilmentStatus || 'new',
+        amount:order.amount/100, items:(order.orderDetails?.items || []).map(({name,quantity})=>({name,quantity}))
+    }});
+}));
+app.post('/api/store/quotes',storeTool(async (body,email,res)=>{
+    if (!Array.isArray(body.items) || !body.items.length || body.items.length>50 ||
+        body.items.some(item=>!Number.isSafeInteger(item?.quantity)||item.quantity<1||item.quantity>9999))
+        return res.status(400).json({success:false,message:'Enter 1–50 items with quantities between 1 and 9999.'});
+    const company=requestText(body.company,120,true);
+    const issue=[company,...body.items.map(item=>item.quantity+' x '+requestText(item.name,160)),
+        requestText(body.notes,1500,true)].filter(Boolean).join('\n');
+    await SupportRequest.create({name:requestText(body.name,100),email,phone:requestText(body.phone,32,true),
+        serviceType:'Store quotation',issue});
+    return res.status(201).json({success:true,message:'Your quotation request has been received.'});
+}));
+app.post('/api/store/warranty',storeTool(async (body,email,res)=>{
+    const order=await customerOrder(body.orderPaymentId,email);
+    const id=requestText(body.productId,64,true);
+    const name=requestText(body.productName,200);
+    const product=order?.orderDetails?.items?.find(item=>String(item.name).toLowerCase()===name.toLowerCase() &&
+        (!id||id===String(item.productId)||id===item.sku));
+    if (!product || order.status!=='paid' || order.fulfilmentStatus==='cancelled')
+        return res.status(404).json({success:false,message:'Please check your paid order and product details.'});
+    const serial=requestText(body.serialNumber,120);
+    await SupportRequest.create({name:'Store customer',email,serviceType:'Warranty registration',
+        issue:['Order '+order.paymentId,product.name,'Serial number '+serial].join('\n')});
+    return res.status(201).json({success:true,message:'Warranty registration received for verification.'});
+}));
 
 // ADMIN: Load all products, including drafts
 // ADMIN: Store orders created through the PayFast product checkout.
@@ -1369,7 +1472,7 @@ app.patch('/api/admin/store/orders/:id/fulfilment', checkAdminAuth, async (req, 
         const order = await PayFastPurchase.findOneAndUpdate(
             { _id: req.params.id, purchaseType: 'storeOrder', status: 'paid' },
             { $set: { fulfilmentStatus } },
-            { new: true }
+            { returnDocument: 'after' }
         ).select('paymentId fulfilmentStatus status');
         if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
         return res.json({ success: true, order });
@@ -1383,7 +1486,7 @@ app.patch('/api/admin/store/orders/:id/fulfilment', checkAdminAuth, async (req, 
 // CUSTOMER: View the signed-in customer's store orders and fulfilment progress.
 app.get('/api/client/store-orders', checkUserAuth, async (req, res) => {
     try {
-        const email = normaliseEmail(req.session.user?.email || req.session.userEmail || '');
+        const email = String(req.session.userEmail || '').trim().toLowerCase();
         if (!email) return res.status(401).json({ success: false, message: 'Please sign in again.' });
         const orders = await PayFastPurchase.find({
             purchaseType: 'storeOrder',
@@ -1727,7 +1830,7 @@ function supplierRecordToProduct(row, markupPercent, feedId = 'syntech') {
         name, sku, supplierCost: supplierPriceReference, supplierRrp,
         price: sellingPrice, stock, branchStock, hasBranchStock, hasStockData,
         category, description, imageUrl: images[0] || '', images,
-        hasName: !!name, hasDetailsData: !!(name || description || suppliedCategory || images.length),
+        hasName: !!name, hasDetailsData: !!(name || description || categoryPathRaw || images.length),
         hasRrp: true
     };
 }
@@ -1848,7 +1951,7 @@ app.put('/api/admin/store/supplier-feed/settings', checkAdminAuth, async (req, r
         const settings = await SupplierFeedSetting.findOneAndUpdate({ key: feedId }, { $set: {
             name, supplier, url, format, markupPercent, updatePrices: req.body?.updatePrices !== false,
             updateStock: req.body?.updateStock !== false, addNewProducts: req.body?.addNewProducts !== false, updateDetails: req.body?.updateDetails === true, updatedAt: new Date()
-        }, $setOnInsert: { key: feedId } }, { upsert: true, new: true, runValidators: true }).lean();
+        }, $setOnInsert: { key: feedId } }, { upsert: true, returnDocument: 'after', runValidators: true }).lean();
         return res.json({ success: true, settings, message: `${name} settings saved.` });
     } catch (err) { console.error('Supplier feed save error:', err.message); return res.status(500).json({ success: false, message: 'Could not save supplier feed settings.' }); }
 });
@@ -2236,7 +2339,7 @@ app.put('/api/admin/store/products/:id', checkAdminAuth, async (req, res) => {
                 $set: cleaned.product
             },
             {
-                new: true,
+                returnDocument: 'after',
                 runValidators: true
             }
         );
@@ -2472,9 +2575,15 @@ async function createPayFastCheckout({
     }
 
     const configuredBaseUrl = String(process.env.PUBLIC_BASE_URL || '').trim();
+    if (config.mode === 'test' && !configuredBaseUrl)
+        throw Object.assign(Error('Configure a staging PUBLIC_BASE_URL before sandbox checkout.'),{statusCode:503});
     const publicBaseUrl = (configuredBaseUrl || 'https://www.itelements.co.za').replace(/\/$/, '');
 
-    if (!/^https:\/\//i.test(publicBaseUrl)) {
+    let destination;
+    try { destination = new URL(publicBaseUrl); } catch { destination = null; }
+    if (!destination || destination.protocol !== 'https:' || destination.username || destination.password ||
+        destination.pathname !== '/' || destination.search || destination.hash ||
+        (config.mode === 'test' && /^(www\.)?itelements\.co\.za\.?$/i.test(destination.hostname))) {
         throw Object.assign(
             new Error('Set PUBLIC_BASE_URL to your deployed HTTPS website address.'),
             { statusCode: 503 }
@@ -2587,11 +2696,13 @@ app.post('/api/payment/payfast-quickfix', async (req, res) => {
 
 // Online store checkout: account required; all prices and stock are verified server-side.
 app.post('/api/payment/payfast-product-checkout', async (req, res) => {
+    if (!(req.session?.isUser || req.session?.isAdmin) || !getStoreCartOwner(req))
+        return res.status(401).json({success:false,message:'Please sign in again before checking out.'});
     try {
         // PayFast must receive the buyer email entered in checkout. Keep the
         // signed-in account email separately so the order still appears in that customer's portal.
         const email = String(req.body.email || '').trim().toLowerCase();
-        const accountEmail = String((req.session && req.session.userEmail) || email).trim().toLowerCase();
+        const accountEmail = getStoreCartOwner(req);
         const customerName = String(req.body.customerName || '').trim().slice(0, 100);
         const phone = String(req.body.phone || '').trim().slice(0, 30);
         const deliveryMethod = 'delivery';
@@ -2618,10 +2729,11 @@ app.post('/api/payment/payfast-product-checkout', async (req, res) => {
         const quantities = new Map();
         for (const row of rawItems) {
             const id = String(row.id || row.productId || '');
-            const qty = Math.floor(Number(row.qty ?? row.quantity));
+            const qty = Number(row?.qty ?? row?.quantity);
             if (!mongoose.isValidObjectId(id) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
                 return res.status(400).json({ success: false, message: 'One of the cart items has an invalid quantity.' });
             }
+            if ((quantities.get(id)||0)+qty>99) return res.status(400).json({success:false,message:'Maximum 99 per product.'});
             quantities.set(id, (quantities.get(id) || 0) + qty);
         }
 
@@ -2657,6 +2769,8 @@ app.post('/api/payment/payfast-product-checkout', async (req, res) => {
         // Collection never incurs a delivery charge.
         const deliveryFeeCents = deliveryMethod === 'delivery' && subtotalCents < 75500 ? 8000 : 0;
         const totalCents = subtotalCents + deliveryFeeCents;
+        if (!Number.isSafeInteger(totalCents) || totalCents<1 || (req.body.expectedCents!==undefined && req.body.expectedCents!==totalCents))
+            return res.status(409).json({success:false,message:'Pricing has changed. Refresh your cart before paying.'});
 
         const checkout = await createPayFastCheckout({
             email,
@@ -2664,6 +2778,7 @@ app.post('/api/payment/payfast-product-checkout', async (req, res) => {
             amount: totalCents,
             purchaseType: 'storeOrder',
             orderDetails: {
+                checkoutEmail: email,
                 customerName,
                 phone: normalizedPhone,
                 deliveryMethod,
@@ -2679,7 +2794,7 @@ app.post('/api/payment/payfast-product-checkout', async (req, res) => {
         console.error('[STORE CHECKOUT] Payment preparation failed:', err && err.message ? err.message : err);
         return res.status(err.statusCode || 502).json({
             success: false,
-            message: err.message || 'Secure payment could not be prepared. Please contact IT Elements.'
+            message: err.statusCode===400 || err.statusCode===409 ? err.message : 'Secure payment could not be prepared. Please contact IT Elements.'
         });
     }
 });
@@ -2753,16 +2868,19 @@ app.post('/api/payment/payfast-invoice-checkout', checkUserAuth, async (req, res
 
 // Payment status
 app.get('/api/payment/payfast-status', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
     const paymentId = String(req.query.paymentId || '');
 
     if (!/^ite-[a-f0-9-]{36}$/i.test(paymentId)) {
         return res.status(400).json({ success: false });
     }
 
-    const purchase = await PayFastPurchase.findOne(
-        { paymentId },
-        { userEmail: 0, __v: 0 }
-    );
+    let purchase;
+    try {
+        purchase = await PayFastPurchase.findOne({ paymentId }, { status: 1, _id: 0 });
+    } catch {
+        return res.status(503).json({success:false,message:'Payment status temporarily unavailable.'});
+    }
 
     if (!purchase) {
         return res.status(404).json({ success: false });
@@ -2770,7 +2888,7 @@ app.get('/api/payment/payfast-status', async (req, res) => {
 
     return res.json({
         success: true,
-        checkout: purchase
+        checkout: { status: purchase.status }
     });
 });
 
@@ -3121,6 +3239,8 @@ app.post('/client/register', async (req, res) => {
 
         const normalizedEmail = email.toLowerCase().trim();
 
+        if (normalizedEmail === 'admin@itelements.help' || normalizedEmail === String(process.env.ADMIN_EMAIL || '').trim().toLowerCase())
+            return res.status(400).send('This address cannot be registered.');
         const existingUser = await UserAccount.findOne({
             email: normalizedEmail
         });
@@ -3164,13 +3284,28 @@ app.post('/client/register', async (req, res) => {
 });
 
 // Customer and admin login
+const loginLimits=new Map();
+function loginPermitted(ip){
+    const now=Date.now();
+    if(loginLimits.size>=5000)for(const [key,item] of loginLimits)if(item.until<=now)loginLimits.delete(key);
+    if(!loginLimits.has(ip)&&loginLimits.size>=5000)return false;
+    let item=loginLimits.get(ip);
+    if(!item||item.until<=now){item={count:0,until:now+60000};loginLimits.set(ip,item);}
+    return ++item.count<=20;
+}
 app.post('/client/login', async (req, res) => {
+    if(!loginPermitted(req.ip))return res.status(429).send('Please wait a minute and try again.');
     try {
-        const { email = '', password = '' } = req.body;
+        const { email = '', password = '' } = req.body || {};
+        if(typeof email!=='string'||typeof password!=='string'||email.length>254||password.length>1024)
+            return res.status(400).send('Invalid sign-in details.');
+        const adminIdentity=String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
         if (
             process.env.ADMIN_PASSWORD &&
-            password === process.env.ADMIN_PASSWORD
+            adminIdentity && email.trim().toLowerCase()===adminIdentity &&
+            crypto.timingSafeEqual(crypto.createHash('sha256').update(password).digest(),
+                crypto.createHash('sha256').update(process.env.ADMIN_PASSWORD).digest())
         ) {
             req.session.regenerate((regenerateError) => {
                 if (regenerateError) {
@@ -3345,7 +3480,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
             {
                 $set: { usedAt: now }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!reset) {
@@ -3625,7 +3760,7 @@ app.patch('/api/client/account-profile', checkUserAuth, async (req, res) => {
         const user = await UserAccount.findOneAndUpdate(
             { email: String(req.session.userEmail || '').toLowerCase() },
             { $set: { fullName, phone } },
-            { new: true, runValidators: true, projection: { password: 0 } }
+            { returnDocument: 'after', runValidators: true, projection: { password: 0 } }
         );
         if (!user) return res.status(404).json({ success: false, message: 'Account not found.' });
         res.json({ success: true, user: { fullName: user.fullName, phone: user.phone, email: user.email } });
@@ -3721,7 +3856,7 @@ app.post('/api/client/tickets/:ticketId/messages', checkUserAuth, async (req, re
                     }
                 }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!ticket) {
@@ -3835,7 +3970,7 @@ app.post('/api/admin/tickets/:ticketId/messages', checkAdminAuth, async (req, re
                     }
                 }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!ticket) {
@@ -3961,7 +4096,7 @@ app.post('/api/tickets/update-status', checkAdminAuth, async (req, res) => {
         const updated = await SupportRequest.findByIdAndUpdate(
             ticketId,
             { $set: update },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (
@@ -4143,7 +4278,7 @@ app.post('/api/admin/reviews/update-status', checkAdminAuth, async (req, res) =>
         const review = await CustomerReview.findByIdAndUpdate(
             reviewId,
             { status },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!review) {
@@ -4185,7 +4320,7 @@ app.post('/api/admin/subscriptions/reset', checkAdminAuth, async (req, res) => {
                 }
             },
             {
-                new: true,
+                returnDocument: 'after',
                 projection: { password: 0 }
             }
         );
@@ -4294,7 +4429,23 @@ app.get('/api/admin/overview-data', checkAdminAuth, async (req, res) => {
     }
 });
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`🚀 PRODUCTION ENGINE ACTIVE ON PORT ${PORT}`);
-});
+// Do not accept traffic until the configured database is available.
+function listen() {
+    initialiseSessions();
+    const localTest = !production && process.env.ITE_LOCAL_CHECK === '1';
+    const listener = app.listen(localTest ? {host:'127.0.0.1',port:0} : PORT, () => {
+        console.log('IT Elements listening on port '+listener.address().port);
+    });
+}
+if (databaseReady) {
+    databaseReady.then(listen).catch(error => {
+        if (error?.syscall === 'querySrv' && error.code === 'ENOTFOUND') {
+            console.error('MongoDB SRV lookup failed (ENOTFOUND). Verify the Atlas cluster is active and compare its hostname with MONGODB_URI.');
+        } else {
+            console.error('Database or session startup failed. Verify MongoDB connectivity and session store configuration.');
+        }
+        process.exit(1);
+    });
+} else {
+    listen();
+}
