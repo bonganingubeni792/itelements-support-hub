@@ -65,5 +65,36 @@
   #drawer .qty button {min-height:40px!important;min-width:40px!important}
   #productPagination .pagination-buttons {display:flex!important;flex-wrap:wrap!important;gap:8px!important}
   #productPagination button {min-height:44px!important}
+ body.store-page .hero {display:block!important;min-height:0!important;height:auto!important;margin:0!important;padding:14px 16px!important;background:#17191f!important;color:white!important;text-align:left!important}
+ body.store-page .hero :is(.hero-art,.eyebrow,p),#catalogue .intro,#catalogue .department-sidebar,#catalogue .catalogue-note,#catalogue .toolbar-kicker {display:none!important}
+ body.store-page .hero h1 {margin:0!important;font-size:clamp(19px,5vw,26px)!important;line-height:1.12!important;letter-spacing:-.45px!important;color:white!important}
+ body.store-page .hero-actions {display:flex!important;gap:10px!important;flex-wrap:wrap!important;align-items:center!important;margin:9px 0 0!important}
+ body.store-page .hero .hero-cta {display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-height:44px!important;padding:0 14px!important;background:#e00000!important;color:white!important;font-size:13px!important;border-radius:9px!important}
+ body.store-page .hero .hero-link {width:auto!important;font-size:12px!important;color:white!important}
+ #catalogue.wrap {padding-top:10px!important;scroll-margin-top:76px!important}
+ #catalogue .phone-apply {display:block!important;width:calc(100% - 20px)!important;margin:10px!important;min-height:44px!important;border:0!important;border-radius:8px!important;color:#fff!important;background:#e00000!important;font-weight:700!important}
+ #catalogue .catalogue-toolbar {scroll-margin-top:88px!important}
+ #catalogue .phone-panels {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:0 0 6px!important}
+ #catalogue .phone-panels>details {min-width:0!important;margin:0!important;border:1px solid #e1e3e6!important;border-radius:10px!important;background:white!important}
+ #catalogue .phone-panels>details[open] {grid-column:1/-1!important}
+ #catalogue .phone-panels summary {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:4px!important;min-height:46px!important;cursor:pointer!important;padding:6px 9px!important;margin:0!important;font:700 13px/1.25 Arial!important;color:#141414!important;list-style:none!important;box-sizing:border-box!important}
+ #catalogue .phone-panels summary::-webkit-details-marker {display:none!important}
+ #catalogue .phone-panels summary:after {content:""!important;display:block!important;flex:0 0 7px!important;width:7px!important;height:7px!important;border:solid #e00000!important;border-width:0 2px 2px 0!important;transform:rotate(45deg)!important;margin:0 3px 3px 0!important;position:static!important}
+ #catalogue .phone-panels details[open]>summary:after {transform:rotate(225deg)!important;margin-top:6px!important}
+ #catalogue .phone-panels details:not([open])>:not(summary) {display:none!important}
+ #catalogue .phone-panels .it-store-tools {display:block!important;margin:0!important;padding:0!important}
+ #catalogue .phone-panels :is(.it-store-tools details,.store-personal-lists,.shop-filters) {width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;scroll-margin-top:92px!important}
+ #catalogue .phone-panels :is(summary small,.store-personal-chevron,.it-store-tools summary span) {display:none!important}
+ #catalogue .phone-panels .filter-row {margin:0!important}
+ #catalogue .catalogue-toolbar,#catalogue .catalogue-heading {display:block!important;min-height:0!important;margin:0!important;padding:0!important}
+ #catalogue .collection-tabs {display:flex!important;gap:16px!important;margin:0!important;padding:0 2px!important}
+ #catalogue .collection-tab {min-height:44px!important;margin:0!important;font-size:14px!important}
+ #products .photo {isolation:isolate!important}
+ #products .photo .phone-save {display:grid!important;place-items:center!important;position:absolute!important;z-index:2!important;top:0!important;right:0!important;width:44px!important;height:44px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:radial-gradient(circle,#ffffffed 50%,transparent 54%)!important;color:#222!important;font:24px/1 Arial!important;cursor:pointer!important}
+ #products .photo .phone-save[aria-pressed=true] {color:#e00000!important}
+ #products .photo img {padding:27px 7px 5px!important;display:block!important;opacity:1!important}
+ #products .cardbody .category {min-height:2.6em!important}
+ #products .cardbody .card-price-row {min-height:2em!important}
+ #products .card-actions button:first-child {min-height:48px!important}
  }
 }
