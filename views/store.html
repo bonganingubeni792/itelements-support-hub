@@ -1473,7 +1473,7 @@ fbq('init', '907124039125542');
 fbq('track', 'PageView');
 </script>
 <!-- End Meta Pixel Code -->
-<link rel="stylesheet" href="/store-phone.css?v=phone-grid-3" media="(max-width:760px)">
+<link rel="stylesheet" href="/store-phone.css?v=compact-4" media="(max-width:760px)">
 </head><body class="store-page">
 <!-- Meta Pixel NoScript -->
 <noscript><img height="1" width="1" style="display:none"
@@ -3568,5 +3568,115 @@ renderStoreBrandStrip();
  #catalogue .it-product-row-track>.card{flex-basis:calc((100% - 28px)/3)!important;width:calc((100% - 28px)/3)!important;min-width:210px!important}
 }
 </style>
+
+<script id="phone-shopping-panels">
+(function(){
+ const screen=matchMedia('(max-width: 760px)');
+ const root=document.getElementById('catalogue');
+ const filters=root.querySelector('.shop-filters');
+ const saved=document.getElementById('storePersonalLists');
+ const tools=root.querySelector('.it-store-tools');
+ const grid=document.getElementById('products');
+ const placements=[];
+ let bar;
+ function move(node,to){
+  if(!node)return;
+  const marker=document.createComment('store position');
+  node.before(marker);placements.push([node,marker]);to.appendChild(node);
+ }
+ function panel(id,title){
+  const box=document.createElement('details');
+  box.id=id;
+  const summary=document.createElement('summary');
+  summary.textContent=title;
+  box.appendChild(summary);
+  bar.appendChild(box);
+  return box;
+ }
+ function syncHearts(){
+  if(!screen.matches)return;
+  grid.querySelectorAll('.phone-save').forEach(btn=>{
+   const on=wishlistIds.includes(btn.dataset.id);
+   btn.setAttribute('aria-pressed',String(on));
+   btn.textContent=on?'♥':'♡';
+  });
+ }
+ function enhance(){
+  if(!screen.matches)return;
+  grid.querySelectorAll('.card').forEach(card=>{
+   const id=card.querySelector('.it-compare-btn')?.dataset.productId;
+   const photo=card.querySelector('.photo');
+   if(!id||!photo||photo.querySelector('.phone-save'))return;
+   const btn=document.createElement('button');
+   btn.type='button';btn.className='phone-save';btn.dataset.id=id;
+   btn.setAttribute('aria-label','Save '+card.querySelector('h3').textContent+' to wishlist');
+   btn.onclick=e=>{e.stopPropagation();window.toggleWishlist(id);syncHearts()};
+   photo.appendChild(btn);
+   const img=photo.querySelector('img');
+   const item=pageItems.find(p=>String(p._id)===id);
+   if(img&&Array.isArray(item?.images)){
+    const alternatives=item.images.filter(s=>typeof s==='string'&&s.trim()&&s!==img.getAttribute('src'));
+    const fallback=()=>{if(alternatives.length)img.src=alternatives.shift()};
+    img.addEventListener('error',fallback);
+    if(img.complete&&!img.naturalWidth)fallback();
+   }
+  });
+  syncHearts();
+ }
+ function layout(){
+  if(!screen.matches){
+   for(const [node,marker] of placements.splice(0))marker.replaceWith(node);
+   bar?.remove();bar=null;
+   grid.querySelectorAll('.phone-save').forEach(b=>b.remove());
+   return;
+  }
+  if(bar)return;
+  bar=document.createElement('div');bar.className='phone-panels';
+  filters.before(bar);
+  const search=panel('phoneSearch','Search & filters');
+  const extras=panel('phoneTools','Saved & tools');
+  move(filters,search);move(saved,extras);move(tools,extras);
+  move(document.querySelector('.store-brand-strip'),search);
+  const done=document.createElement('button');
+  done.type='button';done.className='phone-apply';done.textContent='Show products';
+  done.onclick=()=>{
+   search.open=false;
+   root.querySelector('.catalogue-toolbar').scrollIntoView({block:'start'});
+  };
+  search.appendChild(done);
+  move(document.querySelector('.store-benefits'),extras);
+  move(document.querySelector('.promo-marquee'),extras);
+
+  function update(){
+   const active=['search','priceRange','availability','departmentPicker'].some(id=>document.getElementById(id).value.trim())||document.getElementById('sort').value!=='featured';
+   search.querySelector('summary').textContent=active?'Edit filters':'Search & filters';
+  }
+  bar.addEventListener('input',update);bar.addEventListener('change',update);
+  bar.addEventListener('click',()=>requestAnimationFrame(update));update();
+  for(const [a,b] of [[search,extras],[extras,search]])a.addEventListener('toggle',()=>{if(a.open)b.open=false});
+  enhance();
+ }
+ layout();screen.addEventListener('change',layout);
+ new MutationObserver(enhance).observe(grid,{childList:true});
+ new MutationObserver(syncHearts).observe(document.getElementById('wishlistCount'),{childList:true,subtree:true});
+ document.addEventListener('click',event=>{
+  if(!screen.matches)return;
+  const action=event.target.closest('[data-mobile-action]')?.dataset.mobileAction;
+  if(action==='categories'||action==='search'){
+   document.getElementById('phoneTools').open=false;
+   document.getElementById('phoneSearch').open=true;
+  }
+  if(event.target.closest('.it-compare-btn')){
+   requestAnimationFrame(()=>{
+    const compare=document.getElementById('itComparePanel').closest('details');
+    if(bar&&compare.open){
+     document.getElementById('phoneTools').open=true;
+     compare.scrollIntoView({block:'start'});
+    }
+   });
+  }
+ },true);
+})();
+</script>
 
 </body></html>
