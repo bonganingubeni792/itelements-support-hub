@@ -818,7 +818,7 @@ async function markPayFastPurchasePaid(fields) {
             [
                 'PayFast confirmed your Invoice Pro payment.',
                 `Your extra document allowance is active until ${update.expiresAt.toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })}.`,
-                'Open the Invoice Maker from your customer portal to create invoices and quotes.'
+                'View your invoices and quotations in your account.'
             ]
         );
     }
@@ -975,11 +975,6 @@ function checkUserAuth(req, res, next) {
         req.session.returnTo = '/dashboard';
     } else if (req.path === '/account' || req.path === '/account/' || req.path === '/account.html') {
         req.session.returnTo = '/account';
-    } else if (
-        req.path === '/tools/invoices' ||
-        req.path === '/invoice-maker.html'
-    ) {
-        req.session.returnTo = '/tools/invoices';
     }
 
     return res.redirect('/client/login');
@@ -1009,9 +1004,6 @@ app.get('/account.html', checkUserAuth, (req,res)=>{
     res.set('Cache-Control','private, no-store');
     res.sendFile(path.join(viewsPath,'account.html'));
 });
-app.get('/invoice-maker.html', checkUserAuth, (req, res) => {
-    res.sendFile(path.join(viewsPath, 'invoice-maker.html'));
-});
 
 // Serve the existing IT Elements mark as the browser favicon.
 app.get('/favicon.ico', (req, res) => {
@@ -1024,7 +1016,7 @@ app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 // Public website pages.
 // Serve only known public HTML. Private templates must use guarded routes above.
 const publicViews = express.static(viewsPath, { index:false, redirect:false });
-const privateViews = new Set(['account.html','admin.html','store-admin.html','dashboard.html','invoice-maker.html']);
+const privateViews = new Set(['account.html','admin.html','store-admin.html','dashboard.html']);
 app.use((req,res,next)=>{
     const file=req.path.slice(1);
     if (!/^[a-z0-9-]+\.html$/.test(file) || privateViews.has(file)) return next();
@@ -2503,9 +2495,7 @@ app.get('/client/login', (req, res) => {
     }
 
     if (req.session && req.session.isUser) {
-        const nextUrl = req.session.returnTo === '/tools/invoices'
-            ? '/tools/invoices'
-            : req.session.returnTo === '/store?resumeCart=1'
+        const nextUrl = req.session.returnTo === '/store?resumeCart=1'
                 ? '/store?resumeCart=1'
                 : req.session.returnTo === '/account'
                     ? '/account'
@@ -2542,10 +2532,6 @@ app.get('/account', checkUserAuth, (req, res) => {
 });
 
 
-// Invoice Maker must require a signed-in customer.
-app.get('/tools/invoices', checkUserAuth, (req, res) => {
-    res.sendFile(path.join(viewsPath, 'invoice-maker.html'));
-});
 
 // Admin page
 app.get('/admin', checkAdminAuth, (req, res) => {
@@ -2614,7 +2600,7 @@ async function createPayFastCheckout({
     const returnPath = purchaseType === 'plan'
         ? '/dashboard'
         : purchaseType === 'invoicePro'
-            ? '/tools/invoices'
+            ? '/account'
             : purchaseType === 'storeOrder'
                 ? '/store'
                 : '/';
@@ -3263,9 +3249,7 @@ app.post('/client/register', async (req, res) => {
         req.session.isUser = true;
         req.session.userEmail = newUser.email;
 
-        const nextUrl = req.session.returnTo === '/tools/invoices'
-            ? '/tools/invoices'
-            : req.session.returnTo === '/store?resumeCart=1'
+        const nextUrl = req.session.returnTo === '/store?resumeCart=1'
                 ? '/store?resumeCart=1'
             : req.session.pendingPlanId && SLA_PLANS[req.session.pendingPlanId]
                 ? `/dashboard?plan=${encodeURIComponent(req.session.pendingPlanId)}`
@@ -3331,9 +3315,7 @@ app.post('/client/login', async (req, res) => {
         });
 
         if (user && await verifyAndUpgradePassword(user, password)) {
-            const nextUrl = req.session.returnTo === '/tools/invoices'
-                ? '/tools/invoices'
-                : req.session.returnTo === '/store?resumeCart=1'
+            const nextUrl = req.session.returnTo === '/store?resumeCart=1'
                     ? '/store?resumeCart=1'
                 : req.session.pendingPlanId && SLA_PLANS[req.session.pendingPlanId]
                     ? `/dashboard?plan=${encodeURIComponent(req.session.pendingPlanId)}`

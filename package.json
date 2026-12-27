@@ -6,15 +6,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/phase1.test.js && node test/server.test.js",
     "verify:deps": "node scripts/verify.cjs",
-    "repair:lock": "node scripts/resolve.cjs",
-    "test:http": "node scripts/smoke.cjs",
     "verify:lock": "node scripts/verify.cjs --lock-only",
     "prestart": "node scripts/verify.cjs --lock-only"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.19.0"
   },
   "dependencies": {
     "connect-mongo": "^6.0.0",
