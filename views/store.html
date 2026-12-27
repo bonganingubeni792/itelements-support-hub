@@ -1473,7 +1473,7 @@ fbq('init', '907124039125542');
 fbq('track', 'PageView');
 </script>
 <!-- End Meta Pixel Code -->
-<link rel="stylesheet" href="/store-phone.css?v=phone-row-2" media="(max-width:760px)">
+<link rel="stylesheet" href="/store-phone.css?v=phone-grid-3" media="(max-width:760px)">
 </head><body class="store-page">
 <!-- Meta Pixel NoScript -->
 <noscript><img height="1" width="1" style="display:none"
@@ -1839,8 +1839,49 @@ function render(){return requestPage(1);}
 const phoneLayout=matchMedia('(max-width: 760px)');
 phoneLayout.addEventListener('change',()=>{if(pageItems.length)paintPage();});
 
+function phoneGroups(count){
+ const groups=[];
+ let start=0;
+ while(start<count){
+  const rail=groups.length%2===1 && count-start>=6;
+  const length=rail?Math.min(6,count-start-2):Math.min(6,count-start);
+  groups.push({start,length,rail});
+  start+=length;
+ }
+ return groups;
+}
+function buildPhoneGrid(){
+ const host=$('products');
+ const cards=Array.from(host.children).filter(el=>el.classList?.contains('card'));
+ if(!cards.length)return;
+ const fragment=document.createDocumentFragment();
+ for(const group of phoneGroups(cards.length)){
+  const items=cards.slice(group.start,group.start+group.length);
+  if(!group.rail){items.forEach(item=>fragment.appendChild(item));continue}
+  const section=document.createElement('section');
+  section.className='phone-rail';
+  section.setAttribute('aria-label','Explore more products');
+  section.innerHTML='<div class="rail-head"><strong>Explore more</strong><button type="button" aria-label="Previous products">&#8249;</button><button type="button" aria-label="Next products">&#8250;</button></div><div class="rail-track" tabindex="0" aria-label="Swipe through products" role="group"></div>';
+  const track=section.querySelector('.rail-track');
+  items.forEach(item=>track.appendChild(item));
+  const [prev,next]=section.querySelectorAll('.rail-head button');
+  function sync(){
+   prev.disabled=track.scrollLeft<=1;
+   next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
+  }
+  function slide(dir){
+   const step=items[1].offsetLeft-items[0].offsetLeft;
+   track.scrollBy({left:dir*step*2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  prev.onclick=()=>slide(-1);next.onclick=()=>slide(1);
+  track.addEventListener('scroll',sync,{passive:true});
+  fragment.appendChild(section);
+  requestAnimationFrame(sync);
+ }
+ host.replaceChildren(fragment);
+}
 function organizeAlternatingProductRows(){
- if(phoneLayout.matches)return;
+ if(phoneLayout.matches)return buildPhoneGrid();
  const host=$('products');
  if(!host)return;
  const cards=Array.from(host.children).filter(node=>node.classList&&node.classList.contains('card'));
@@ -2438,7 +2479,7 @@ function buildDepartmentFilters(){
  if(!picker)return;
  picker.innerHTML=options;
  picker.value='';
- picker.onchange=render;
+ picker.onchange=()=>{if(phoneLayout.matches)currentProductPage=1;render()};
  const links=$('departmentLinks');
  if(links){
   links.innerHTML=[{value:'',label:'All departments'},...STORE_CATEGORIES.map(c=>({value:c,label:c}))].map(item=>`<button type="button" class="department-link${item.value===''?' active':''}" data-category="${esc(item.value)}" onclick="chooseDepartment('${esc(item.value).replace(/\'/g,"\\'")}')">${esc(item.label)}</button>`).join('');
@@ -2568,6 +2609,12 @@ renderStoreBrandStrip();
   if(action==='home'){window.scrollTo({top:0,behavior:'smooth'});}
   if(action==='categories'){
    const picker=document.getElementById('departmentPicker');
+   if(phoneLayout.matches && picker){
+    picker.scrollIntoView({block:'center'});
+    picker.focus({preventScroll:true});
+    try{picker.showPicker?.()}catch{}
+    return;
+   }
    if(picker){picker.value='';picker.dispatchEvent(new Event('change',{bubbles:true}));}
    if(typeof chooseDepartment==='function')chooseDepartment('');
    const target=document.querySelector('.catalogue-toolbar')||document.getElementById('catalogue');
