@@ -48,7 +48,7 @@
  #products .rail-track {display:grid!important;grid-auto-flow:column!important;grid-auto-columns:calc((100% - 8px)/2)!important;align-items:stretch!important;gap:8px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important;scrollbar-color:#e00000 #eee!important;padding-bottom:8px!important}
  #products .card,#products .card * {box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
  #products .card {display:flex!important;flex-direction:column!important;align-items:stretch!important;align-self:stretch!important;position:relative!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;gap:0!important;transform:none!important;background:#fff!important;color:#111!important;border:1px solid #e1e3e6!important;border-radius:12px!important;box-shadow:0 2px 5px #00000008!important;scroll-snap-align:start!important;scroll-margin-bottom:90px!important}
- #products .photo {position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1!important;flex:0 0 auto!important;margin:0!important;padding:0!important;background:#fff!important;border-radius:12px 12px 0 0!important}
+ #products .photo {position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:clamp(180px,40vw,205px)!important;aspect-ratio:1!important;flex:0 0 auto!important;margin:0!important;padding:0!important;background:#fff!important;border-radius:12px 12px 0 0!important}
  #products .photo img {position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;padding:9px!important;object-fit:contain!important;object-position:center!important;transform:none!important}
  #products .photo .product-ribbon {position:absolute!important;inset:6px auto auto 5px!important;z-index:1!important;font-size:10px!important;padding:4px 6px!important;border-radius:6px!important;color:white!important;background:#e00000!important}
  #products .cardbody {display:flex!important;flex-direction:column!important;flex:1 1 auto!important;align-items:stretch!important;gap:6px!important;padding:clamp(7px,2vw,12px)!important;width:100%!important;height:auto!important;max-height:none!important;text-align:left!important}
@@ -93,7 +93,7 @@
  #products .photo {isolation:isolate!important}
  #products .photo .phone-save {display:grid!important;place-items:center!important;position:absolute!important;z-index:2!important;top:0!important;right:0!important;width:44px!important;height:44px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:radial-gradient(circle,#ffffffed 50%,transparent 54%)!important;color:#222!important;font:24px/1 Arial!important;cursor:pointer!important}
  #products .photo .phone-save[aria-pressed=true] {color:#e00000!important}
- #products .photo img {padding:27px 7px 5px!important;display:block!important;opacity:1!important}
+ #products .photo img {box-sizing:border-box!important;padding:27px 12px 10px!important;display:block!important;opacity:1!important}
  #products .cardbody .category {min-height:2.6em!important}
  #products .cardbody .card-price-row {min-height:2em!important}
  #products .card-actions button:first-child {min-height:48px!important}
@@ -158,8 +158,8 @@
  #products .rail-track {grid-auto-columns:calc((100% + var(--gap))/var(--cols) - var(--gap))!important;column-gap:var(--gap)!important}
  #products .card {border-radius:14px!important;transition:box-shadow .15s ease,border-color .15s ease!important}
  #products .card:hover,#products .card:focus-within {border-color:#c8cbd0!important;box-shadow:0 5px 15px #14192212!important}
- #products .photo {aspect-ratio:auto!important;height:clamp(166px,14vw,234px)!important;border-radius:14px 14px 0 0!important}
- #products .photo img {padding:22px 18px 8px!important}
+ #products .photo {aspect-ratio:auto!important;height:clamp(160px,13vw,200px)!important;border-radius:14px 14px 0 0!important}
+ #products .photo img {box-sizing:border-box!important;padding:24px 20px 12px!important}
  #products .cardbody {padding:6px 15px 15px!important}
  #products .cardbody .category {font-size:11px!important;color:#c00000!important;letter-spacing:.45px!important}
  #products .cardbody h3 {font-size:16px!important;line-height:1.32!important}
